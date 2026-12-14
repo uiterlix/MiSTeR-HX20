@@ -1,0 +1,33 @@
+# Quartus output
+db/
+incremental_db/
+output_files/
+greybox_tmp/
+simulation/
+hc_output/
+hps_isw_handoff/
+*.qws
+*.qdf
+*.rpt
+*.smsg
+*.summary
+*.done
+*.jdi
+*.pin
+*.sof
+*.ppf
+*.ddb
+*.sopcinfo
+*.bak
+PLLJ_PLLSPE_INFO.txt
+c5_pin_model_dump.txt
+build_id.v
+dist/
+
+# ROM images are copyrighted: never commit them
+*.rom
+*.bin
+*.mif
+*.hex
+
+.DS_Store
