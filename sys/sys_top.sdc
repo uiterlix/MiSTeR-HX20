@@ -93,7 +93,6 @@ foreach pat {
     *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|low_ram1[*]
     *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|low_sys_ram[*]
     *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|clock_regs[*]
-    *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|boot_patch_mem[*]
     *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|lcd_ptr[*]
     *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|lcd_cmd64_seen[*]
     *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|lcd_cmd63_seen[*]
@@ -103,33 +102,10 @@ foreach pat {
     *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|lcd_cd
     *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|lcd_chip_sel[*]
     *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|busy_so_in
-    *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|irq_key_pending
-    *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|key_any_prev
-    *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|rtc_irq_div[*]
-    *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|cpu0_state_prev[*]
-    *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|cpu1_state_prev[*]
-    *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|cpu0_last_opcode[*]
-    *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|cpu1_last_opcode[*]
-    *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|cpu0_last_opcode_valid
-    *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|cpu1_last_opcode_valid
-    *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|serial_rdrf_clear_armed0
-    *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|serial_rdrf_clear_armed1
-    *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|serial_rdrf_clear_pending0
-    *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|serial_rdrf_clear_pending1
-    *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|tcsr_ocf_clear_armed0
-    *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|tcsr_ocf_clear_armed1
-    *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|frc_latch_valid0
-    *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|frc_latch_valid1
-    *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|frc_latch0[*]
-    *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|frc_latch1[*]
     *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|lcd_serial_cycles_left[*]
     *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|lcd_serial_chip[*]
     *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|lcd_serial_ptr[*]
     *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|lcd_clock_tick[*]
-    *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|serial_tx_pending0
-    *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|serial_tx_pending1
-    *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|serial_tx_data0[*]
-    *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|serial_tx_data1[*]
     *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|slv_prn_ts_in
     *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|slv_prn_rs_in
     *|HX20_top_mister:core|hx20_dual_bus:bus|hx20_memory_shared:mem|slv_prn_pulse_ctr[*]

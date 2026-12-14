@@ -54,21 +54,37 @@ it starts:
 `boot0.rom` is the four 8 KB ROM chips joined in address order. The core checks the CRC-32 of
 each part and keeps both CPUs in reset until all five are present and correct:
 
-| Part | Address | CRC-32 |
-|---|---|---|
-| BASIC ROM | `$8000`–`$9FFF` | `4DE0B4B6` |
-| BASIC ROM | `$A000`–`$BFFF` | `10D6AE76` |
-| Utility ROM | `$C000`–`$DFFF` | `26C203A1` |
-| Monitor ROM | `$E000`–`$FFFF` | `101CB3E8` |
-| Slave CPU ROM | `$F000`–`$FFFF` (slave) | `B36F5B99` |
+| Part | Chip | Address | CRC-32 |
+|---|---|---|---|
+| BASIC ROM | M64023AB | `$8000`–`$9FFF` | `4DE0B4B6` |
+| BASIC ROM | M64022AB | `$A000`–`$BFFF` | `10D6AE76` |
+| Utility ROM | M64021AB | `$C000`–`$DFFF` | `26C203A1` |
+| Monitor ROM | M64020AB | `$E000`–`$FFFF` | `101CB3E8` |
+| Slave CPU ROM | HD6301V1 | `$F000`–`$FFFF` (slave) | `B36F5B99` |
 
-The whole `boot0.rom` has CRC-32 `A12135A5`. From four 8 KB images:
+The whole `boot0.rom` has CRC-32 `A12135A5`.
+
+#### Where to find them
+
+The ROMs (version 1.1, the set above) can be found online:
+
+- Master ROMs as 8 KB binaries, named after the chips, on
+  [oldpc.su's Epson ROM page](http://oldpc.su/eps/eps_roms.html) (HX-20 section). The same
+  ROMs, as Intel HEX files, are on electrickery's
+  [HX-20 ROM dump page](https://electrickery.nl/comp/hx20/ROMdump.html).
+- The slave CPU ROM on yannis-bench's
+  [HX-20 slave CPU page](https://yannis-bench.com/rom/epson-hx-20-slave-cpu), as
+  `hx20_slave_b36f5b99.bin`.
+
+To make the two files from those downloads:
 
 ```sh
-cat basic_8000.bin basic_a000.bin util_c000.bin monitor_e000.bin > boot0.rom
-cp slave.bin boot1.rom
+cat M64023AB.rom M64022AB.rom M64021AB.rom M64020AB.rom > boot0.rom   # $8000 ... $E000
+cp hx20_slave_b36f5b99.bin boot1.rom
 crc32 boot0.rom boot1.rom    # a12135a5, b36f5b99
 ```
+
+Copy `boot0.rom` and `boot1.rom` to `games/HX20/` on the SD card.
 
 ### First start
 
@@ -250,6 +266,7 @@ branch) and archives the bitstream as `dist/HX20_<date>-<commit>.rbf`.
 | `sys/` | MiSTer framework |
 | `tools/make_blank_tape.py` | Makes blank WAV tapes to save onto |
 | `releases/` | Prebuilt bitstreams |
+| `LICENSE` | GNU General Public License v3 |
 | `games/HX20/snake.wav` | Sample game on a cassette image |
 | `Jenkinsfile` | CI build (Quartus in a Kubernetes pod) |
 
@@ -260,6 +277,19 @@ branch) and archives the bitstream as `dist/HX20_<date>-<commit>.rbf`.
 - Epson, *HX-20 Technical Manual* (H8290013) and *HX-20 User Manual*.
 - [Epson HX-20 memory map](https://electrickery.hosting.philpem.me.uk/comp/hx20/memoryMap.html)
   (expansion unit configurations).
+
+## License
+
+Copyright (C) 2026 Xander Uiterlinden
+
+This core is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation, either version 3 of
+the License, or (at your option) any later version. See [LICENSE](LICENSE).
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+The HX-20 ROMs are not part of this project and are not covered by this license.
 
 ## Credits
 
