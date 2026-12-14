@@ -18,6 +18,11 @@
 // into the machine; then they restart and the ROM finds its RAM intact.
 // Master writes to $0040-$7FFF mark their 512-byte block dirty; about once
 // a second the dirty blocks are written back (not for a read-only image).
+// While a cassette motor runs (`defer`) nothing is written back: the
+// write-back shares the SD interface with the tape decks, and a slow write
+// on the card delays their block reads until playback stalls and the
+// HX-20 sees a corrupted pulse (IO Error on LOAD). The blocks stay dirty
+// and are written when the motor stops.
 module hx20_backup #(
     parameter integer FLUSH_CLKS = 50_000_000   // write-back period
 ) (
@@ -38,6 +43,7 @@ module hx20_backup #(
 
     input  wire [15:0] cpu_addr,     // master bus: writes mark blocks dirty
     input  wire        cpu_rw,
+    input  wire        defer,        // hold write-back (cassette motor on)
 
     output wire        hold,         // hold the CPUs while the image loads
     output wire        active,       // an image is in use
@@ -117,7 +123,7 @@ module hx20_backup #(
                             blk     <= 6'd0;
                             state   <= S_LOAD_REQ;
                         end
-                    end else if (mounted && !ro && (dirty != 64'd0) && (flush_ctr == 26'd0)) begin
+                    end else if (mounted && !ro && !defer && (dirty != 64'd0) && (flush_ctr == 26'd0)) begin
                         blk      <= next_dirty;
                         dirty[next_dirty] <= 1'b0;   // writes during the copy set it again
                         copy_ctr <= 10'd0;

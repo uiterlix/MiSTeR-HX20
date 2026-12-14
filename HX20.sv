@@ -304,6 +304,7 @@ hx20_backup backup
     .sd_buff_wr(sd_buff_wr),
     .cpu_addr(cpu0_addr),
     .cpu_rw(cpu0_rw),
+    .defer(tape_motor | cas0_motor),
     .hold(bk_hold),
     .active(),
     .bk_addr(bk_addr),
