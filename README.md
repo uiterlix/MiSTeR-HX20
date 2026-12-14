@@ -38,6 +38,8 @@ the expansion unit's ROM sockets.
 2. Put the ROMs in `games/HX20/` (next section).
 3. Optional, recommended: create a battery RAM file (see [Battery RAM file](#battery-ram-file)).
 4. Start **HX20** from the *Computer* menu.
+5. Optional: copy `games/HX20/snake.wav` to `games/HX20/` for a game to try (see
+   [Sample game: Snake](#sample-game-snake)).
 
 ### ROMs
 
@@ -176,6 +178,32 @@ on the real machine: `SAVE "CAS0:NAME"`, `LOAD "CAS0:"`, and `WIND` (rewind) or 
 The status row shows `C0 MM:SS T nnnnn`: the tape position and the HX-20's own tape counter
 (`TAPCNT`). The counter runs slower than on a real machine, so its values do not match one.
 
+## Sample game: Snake
+
+`games/HX20/snake.wav` is a cassette with SNAKE, a game written in HD6301 machine code for
+this project. Mount it in the OSD under *Cassette (CAS1:)*, then in BASIC:
+
+```
+LOAD "CAS1:SNAKE"
+RUN
+```
+
+The tape takes about a minute to load. After `RUN` a BASIC loader puts the machine code in
+memory (about 30 seconds, "Loading..."), checks it and shows the title screen. Press SPACE to
+play.
+
+Steer the snake to the candy (the small plus). Each candy makes the snake one segment longer
+and a little faster. There are no walls: leaving the screen on one side brings the snake back
+on the other. The game ends when the snake runs into itself. After a game, SPACE plays again
+and Q quits; BREAK quits at any time.
+
+| Key | Direction |
+|---|---|
+| A | up |
+| Z | down |
+| K | left |
+| L | right |
+
 ## Other OSD entries
 
 | Entry | Function |
@@ -222,6 +250,7 @@ branch) and archives the bitstream as `dist/HX20_<date>-<commit>.rbf`.
 | `sys/` | MiSTer framework |
 | `tools/make_blank_tape.py` | Makes blank WAV tapes to save onto |
 | `releases/` | Prebuilt bitstreams |
+| `games/HX20/snake.wav` | Sample game on a cassette image |
 | `Jenkinsfile` | CI build (Quartus in a Kubernetes pod) |
 
 ## References
