@@ -10,3 +10,4 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu/hd6301/hd6301.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu/hd6301/hd6301_cyc.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu/hd6301/hd6301_timer.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu/hd6301/hd6301_sci.sv
+set_global_assignment -name SDC_FILE HX20.sdc

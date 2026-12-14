@@ -1248,10 +1248,8 @@ wire hdmi_tx_clk;
 `ifndef MISTER_DEBUG_NOHDMI
 	cyclonev_clkselect hdmi_clk_sw
 	( 
-		// Select between inclk[2]=hdmi_clk_out and inclk[1]=clk_vid.
-		// For this primitive, inclk[3] must be PLL-driven, so keep it tied low.
-		.clkselect((~vga_fb & direct_video) ? 2'b01 : 2'b10),
-		.inclk({1'b0, hdmi_clk_out, clk_vid, 1'b0}),
+		.clkselect({1'b1, ~vga_fb & direct_video}),
+		.inclk({clk_vid, hdmi_clk_out, 2'b00}),
 		.outclk(hdmi_tx_clk)
 	);
 `else
@@ -1330,10 +1328,8 @@ assign HDMI_TX_D  = hdmi_out_d;
 	`ifndef MISTER_DEBUG_NOHDMI
 		cyclonev_clkselect vga_clk_sw
 		( 
-			// Select between inclk[2]=hdmi_clk_out and inclk[1]=clk_vid.
-			// For this primitive, inclk[3] must be PLL-driven, so keep it tied low.
-			.clkselect((~vga_fb & ~vga_scaler) ? 2'b01 : 2'b10),
-			.inclk({1'b0, hdmi_clk_out, clk_vid, 1'b0}),
+			.clkselect({1'b1, ~vga_fb & ~vga_scaler}),
+			.inclk({clk_vid, hdmi_clk_out, 2'b00}),
 			.outclk(vga_tx_clk)
 		);
 	`else

@@ -263,7 +263,8 @@ branch) and archives the bitstream as `dist/HX20_<date>-<commit>.rbf`.
 | `rtl/hx20_microcassette.sv` | `CAS0:` drive controller, as seen from the slave CPU's port 4 |
 | `rtl/hx20_key_pacer.sv` | Key queue that waits for the ROM's keyboard scans |
 | `rtl/hx20_backup.sv` | Battery RAM file: load at mount, write back changes |
-| `sys/` | MiSTer framework |
+| `HX20.sdc` | Timing constraints for the core (multicycle paths of the CPU buses) |
+| `sys/` | MiSTer framework, unmodified |
 | `tools/make_blank_tape.py` | Makes blank WAV tapes to save onto |
 | `releases/` | Prebuilt bitstreams |
 | `LICENSE` | GNU General Public License v3 |

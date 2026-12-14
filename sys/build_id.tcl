@@ -6,7 +6,6 @@ proc generateBuildID_Verilog {} {
 
 	# Get the timestamp (see: http://www.altera.com/support/examples/tcl/tcl-date-time-stamp.html)
 	set buildDate "`define BUILD_DATE \"[clock format [ clock seconds ] -format %y%m%d]\""
-	set buildTime "`define BUILD_TIME \"[clock format [ clock seconds ] -format %H%M%S]\""
 
 	# Create a Verilog file for output
 	set outputFileName "build_id.v"
@@ -18,14 +17,12 @@ proc generateBuildID_Verilog {} {
 		close $outputFile	
 	}
 
-	set buildData "$buildDate\n$buildTime"
-
-	if {$buildData ne $fileData} {
+	if {$buildDate ne $fileData} {
 		set outputFile [open $outputFileName "w"]
-		puts -nonewline $outputFile $buildData
+		puts -nonewline $outputFile $buildDate
 		close $outputFile
 		# Send confirmation message to the Messages window
-		post_message "Generated: [pwd]/$outputFileName: $buildData"
+		post_message "Generated: [pwd]/$outputFileName: $buildDate"
 	}
 }
 

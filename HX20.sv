@@ -116,6 +116,16 @@ module emu
 `ifndef BUILD_TIME
 `define BUILD_TIME "000000"
 `endif
+// System clock: 50 MHz from the core PLL. All HX-20 timing is derived
+// from it with clock enables.
+wire clk_sys;
+pll pll
+(
+    .refclk(CLK_50M),
+    .rst(0),
+    .outclk_0(clk_sys)
+);
+
 localparam CONF_STR = {
     "HX20;;",
     "SC0,RAM,Battery RAM file;",
@@ -229,7 +239,7 @@ wire  [7:0] ioctl_dout = hps_ioctl_dout;
 
 hps_io #(.CONF_STR(CONF_STR), .VDNUM(3)) hps_io
 (
-    .clk_sys(CLK_50M),
+    .clk_sys(clk_sys),
     .HPS_BUS(HPS_BUS),
     .status(status),
     .status_in(128'd0),
@@ -279,7 +289,7 @@ hps_io #(.CONF_STR(CONF_STR), .VDNUM(3)) hps_io
 
 hx20_backup backup
 (
-    .clk(CLK_50M),
+    .clk(clk_sys),
     .reset(RESET),
     .img_mounted(img_mounted_v[0]),
     .img_readonly(img_readonly),
@@ -304,7 +314,7 @@ hx20_backup backup
 
 hx20_tape_player tape_player
 (
-    .clk(CLK_50M),
+    .clk(clk_sys),
     .reset(RESET),
     .img_mounted(img_mounted_v[1]),
     .img_readonly(img_readonly),
@@ -341,7 +351,7 @@ hx20_tape_player tape_player
 
 hx20_microcassette cas0_ctrl
 (
-    .clk(CLK_50M),
+    .clk(clk_sys),
     .reset(RESET),
     .active(cas0_mounted),
     .slave_cycles(slave_cycles),
@@ -364,7 +374,7 @@ hx20_microcassette cas0_ctrl
 
 hx20_tape_player cas0_deck
 (
-    .clk(CLK_50M),
+    .clk(clk_sys),
     .reset(RESET),
     .img_mounted(img_mounted_v[2]),
     .img_readonly(img_readonly),
@@ -523,7 +533,7 @@ function automatic [7:0] ps2_to_hx20_bit(input [7:0] sc, input ext);
 endfunction
 
 
-always @(posedge CLK_50M or posedge ext_reset) begin
+always @(posedge clk_sys or posedge ext_reset) begin
     if (ext_reset) begin
         cpu_reset_menu_prev <= 1'b0;
         cpu_reset_pulse_active <= 1'b0;
@@ -547,7 +557,7 @@ end
 // Hand key events on one at a time, each held until the ROM's keyboard
 // scan has seen it.
 hx20_key_pacer key_pacer (
-    .clk(CLK_50M),
+    .clk(clk_sys),
     .reset(ext_reset),
     .scan_done(kbd_scan_done),
     .scan_start(kbd_scan_start),
@@ -555,7 +565,7 @@ hx20_key_pacer key_pacer (
     .ps2_key_out(ps2_key)
 );
 
-always @(posedge CLK_50M or posedge ext_reset) begin : kbd_proc
+always @(posedge clk_sys or posedge ext_reset) begin : kbd_proc
     reg [7:0] mapped_bit;
     reg       shift_down_now;
     reg [79:0] quote_raw_mat;
@@ -816,20 +826,19 @@ wire [79:0] core_key_matrix = kbd_matrix |
                               (80'h1 << 29);
 
 reg ce_pix_div2 = 1'b0;
-always @(posedge CLK_50M or posedge ext_reset) begin
+always @(posedge clk_sys or posedge ext_reset) begin
     if (ext_reset) ce_pix_div2 <= 1'b0;
     else ce_pix_div2 <= ~ce_pix_div2;
 end
 
-// Keep CLK_VIDEO on a legal clock source for Quartus clock-select blocks.
-// The previous divide-by-2 fabric clock is now expressed as CE_PIXEL strobe.
-assign CLK_VIDEO = CLK_50M;
+// The pixel rate (half the system clock) is a CE_PIXEL strobe.
+assign CLK_VIDEO = clk_sys;
 assign CE_PIXEL  = ce_pix_div2;
 
 reg [9:0] hcnt = 10'd0;
 reg [9:0] vcnt = 10'd0;
 
-always @(posedge CLK_50M or posedge ext_reset) begin
+always @(posedge clk_sys or posedge ext_reset) begin
     if (ext_reset) begin
         hcnt <= 10'd0;
         vcnt <= 10'd0;
@@ -844,7 +853,7 @@ always @(posedge CLK_50M or posedge ext_reset) begin
     end
 end
 
-always @(posedge CLK_50M or posedge ext_reset) begin
+always @(posedge clk_sys or posedge ext_reset) begin
     if (ext_reset) begin
         lcd_area_q <= 1'b0;
         lcd_px_on_q <= 1'b0;
@@ -889,7 +898,7 @@ wire [7:0]  ksc_out;
 // The ROM scans columns with KSC = $FE, $FD, ... $7F, $FE, rescans while
 // the result changes, and writes KSC = $00 after a stable scan.
 reg  [7:0]  ksc_q = 8'hFF;
-always @(posedge CLK_50M) ksc_q <= ksc_out;
+always @(posedge clk_sys) ksc_q <= ksc_out;
 assign kbd_scan_done = (ksc_q == 8'hFE) && (ksc_out == 8'h00);
 assign kbd_scan_start = (ksc_q == 8'h00) && (ksc_out == 8'hFE);
 wire        piezo_out;
@@ -1021,9 +1030,9 @@ endfunction
 // does not unload the ROMs. Only a power-up (FPGA configuration) clears it.
 reg [3:0] rom_por_ctr = 4'd0;
 wire      rom_por = (rom_por_ctr != 4'hF);
-always @(posedge CLK_50M) if (rom_por) rom_por_ctr <= rom_por_ctr + 4'd1;
+always @(posedge clk_sys) if (rom_por) rom_por_ctr <= rom_por_ctr + 4'd1;
 
-always @(posedge CLK_50M or posedge rom_por) begin
+always @(posedge clk_sys or posedge rom_por) begin
     reg [4:0] loaded_next;
     reg       finished_ok;
     reg       session_size_ok;
@@ -1240,7 +1249,7 @@ wire        d_tape_blk_dbg     = d_cas0 ? cas0_blk_dbg     : tape_blk_dbg;
 // (high byte first).  Mirror it by watching master CPU writes there, and
 // convert it to sign + 5 decimal digits with a free-running double-dabble.
 reg  [15:0] tapcnt = 16'd0;
-always @(posedge CLK_50M) begin
+always @(posedge clk_sys) begin
     if (!cpu0_rw) begin
         if (cpu0_addr == 16'h0203) tapcnt[15:8] <= cpu0_dout;
         if (cpu0_addr == 16'h0204) tapcnt[7:0]  <= cpu0_dout;
@@ -1252,7 +1261,7 @@ reg  [4:0]  tapcnt_step = 5'd0;
 reg         tapcnt_neg_w = 1'b0;
 reg         tapcnt_neg = 1'b0;
 reg  [19:0] tapcnt_bcd = 20'd0;
-always @(posedge CLK_50M) begin : tapcnt_dd
+always @(posedge clk_sys) begin : tapcnt_dd
     reg [19:0] t;
     if (tapcnt_step == 5'd0) begin
         tapcnt_neg_w <= tapcnt[15];
@@ -1315,7 +1324,7 @@ wire [9:0] tape_cnt_rel = tape_cnt_dx - 10'd2;   // 1px border + 1px pad
 // hcnt instead of dividing by 6 in the pixel path (timing).
 reg  [4:0] tape_cnt_slot_r = 5'd31;
 reg  [2:0] tape_cnt_px = 3'd0;
-always @(posedge CLK_50M) begin
+always @(posedge clk_sys) begin
     if (ce_pix_div2) begin
         // values for the hcnt that becomes current at this edge
         if (hcnt == TAPE_CNT_X0 + 10'd1) begin          // next hcnt = first cell pixel
@@ -1398,7 +1407,7 @@ HX20_top_mister core (
     .slave_cycles(slave_cycles),
     .slave_p4(slave_p4),
     .slave_p21(slave_p21),
-    .clk(CLK_50M),
+    .clk(clk_sys),
     .reset(core_reset),
     .cpu_reset_req(cpu_reset_req),
     // Boot from synthesis init ROMs is now authoritative; keep runtime
@@ -1495,7 +1504,7 @@ end
 // second clock, so the extra clock does not shift the picture).
 reg [7:0] vga_r_q, vga_g_q, vga_b_q;
 reg       vga_hs_q, vga_vs_q, vga_de_q;
-always @(posedge CLK_50M) begin
+always @(posedge clk_sys) begin
     vga_r_q  <= vga_r;
     vga_g_q  <= vga_g;
     vga_b_q  <= vga_b;
@@ -1533,7 +1542,7 @@ reg        piezo_sync = 1'b0;
 reg [18:0] piezo_silence_ctr = PIEZO_SILENCE_MAX;
 reg [15:0] piezo_audio_sample = 16'd0;
 
-always @(posedge CLK_50M or posedge RESET) begin
+always @(posedge clk_sys or posedge RESET) begin
     if (RESET) begin
         piezo_meta <= 1'b0;
         piezo_sync <= 1'b0;
