@@ -1524,8 +1524,10 @@ assign VGA_HS = vga_hs_q;
 assign VGA_VS = vga_vs_q;
 assign VGA_DE = vga_de_q;
 
-assign VIDEO_ARX = status[1] ? 13'd0 : 13'd4;
-assign VIDEO_ARY = status[1] ? 13'd0 : 13'd3;
+// The deck picture is 16:9; the scaler's window must match it, as it
+// cannot shrink a framebuffer to fit a 4:3 window.
+assign VIDEO_ARX = FB_EN ? 13'd16 : status[1] ? 13'd0 : 13'd4;
+assign VIDEO_ARY = FB_EN ? 13'd9  : status[1] ? 13'd0 : 13'd3;
 
 assign VGA_F1 = 1'b0;
 assign VGA_SL = 2'b00;
