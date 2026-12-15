@@ -17,6 +17,8 @@ peripherals and the machine around them, and shows the LCD on the MiSTer's video
 - **Original ROMs, unpatched.** Menu, MONITOR and BASIC (ROM set v1.1). You supply the ROMs;
   see below.
 - **LCD** with its two-controller layout, scaled for HDMI/VGA, 4:3 or full screen.
+- **Deck view on HDMI**: a photo of the HX-20's top deck, with the live LCD drawn into the
+  photo's own LCD glass (see [Deck view](#deck-view)).
 - **Real-time clock** with battery-backed registers and RAM.
 - **Battery-backed RAM** in a file on the SD card: programs, variables and the clock survive
   between sessions, as on a real machine with a charged battery.
@@ -36,9 +38,11 @@ the expansion unit's ROM sockets.
 
 1. Copy `releases/HX20_<date>.rbf` to `_Computer/` on the MiSTer SD card.
 2. Put the ROMs in `games/HX20/` (next section).
-3. Optional, recommended: create a battery RAM file (see [Battery RAM file](#battery-ram-file)).
-4. Start **HX20** from the *Computer* menu.
-5. Optional: copy `games/HX20/snake.wav` to `games/HX20/` for a game to try (see
+3. Optional: copy `games/HX20/boot2.rom` to `games/HX20/` for the HDMI deck view (see
+   [Deck view](#deck-view)).
+4. Optional, recommended: create a battery RAM file (see [Battery RAM file](#battery-ram-file)).
+5. Start **HX20** from the *Computer* menu.
+6. Optional: copy `games/HX20/snake.wav` to `games/HX20/` for a game to try (see
    [Sample game: Snake](#sample-game-snake)).
 
 ### ROMs
@@ -123,6 +127,41 @@ Epson expansion unit's full-RAM setting. The ROM measures the RAM only when it i
 so after changing this setting do a cold start: **F7** (MENU), then **Ctrl + Shift + 2**, and
 enter the date. `PRINT FRE(0)` in BASIC then shows 29275 with the expansion and 12891
 without.
+
+## Deck view
+
+![Deck view](docs/deck_view.jpg)
+
+With `boot2.rom` in `games/HX20/`, the HDMI output shows a photo of an HX-20's top deck
+(printer, LCD, microcassette drive) at 1920×1080, and the core draws the LCD into the photo's
+LCD window, 5×5 pixels per dot. The dots darken the glass of the photo itself, so the screen
+has the colour of the real glass. The picture is read from the MiSTer's DDR3 memory by the
+HDMI scaler; the analog (VGA) output keeps the plain screen.
+
+Requirements:
+
+- HDMI output of at least 1920×1080. The scaler cannot shrink the picture, so the core falls
+  back to the plain screen at lower resolutions. MiSTer's default is 1280×720; for 1080p set
+  `video_mode=8` in `MiSTer.ini` (copy `MiSTer_example.ini` to `MiSTer.ini` on the SD card if
+  there is none). On a 4K screen, 1080p is scaled up by the screen.
+- `boot2.rom`, 4.3 MB. It is loaded each time the core starts, which takes a few seconds; the
+  plain screen is shown until it is in.
+
+The OSD entry *HDMI view* switches between *Deck* and *Screen only*.
+
+### Your own picture
+
+`tools/make_deck.py` makes `boot2.rom` from any photo (needs Python 3 and Pillow):
+
+```sh
+python3 tools/make_deck.py photo.png boot2.rom --crop 91,0,3856,2118 --lcd 796,180 \
+    --preview check.png
+```
+
+`--crop` is the part of the photo, in photo pixels, that becomes the 1920×1080 picture (16:9).
+`--lcd` is where the 600×160 LCD dot area goes in that picture (x is rounded down to a
+multiple of 4). `--preview` writes the picture with every dot on, to check the fit. The values
+above are the ones used for the included `boot2.rom`.
 
 ## Keyboard
 
@@ -224,7 +263,8 @@ and Q quits; BREAK quits at any time.
 
 | Entry | Function |
 |---|---|
-| *Aspect ratio* | 4:3 or full screen |
+| *Aspect ratio* | 4:3 or full screen (plain screen) |
+| *HDMI view* | Deck view or the plain screen only (see [Deck view](#deck-view)) |
 | *Reset* | Reset the whole machine (RAM is kept, as on the real reset switch) |
 | *Reset CPUs* | Reset only the two CPUs |
 
@@ -263,12 +303,16 @@ branch) and archives the bitstream as `dist/HX20_<date>-<commit>.rbf`.
 | `rtl/hx20_microcassette.sv` | `CAS0:` drive controller, as seen from the slave CPU's port 4 |
 | `rtl/hx20_key_pacer.sv` | Key queue that waits for the ROM's keyboard scans |
 | `rtl/hx20_backup.sv` | Battery RAM file: load at mount, write back changes |
+| `rtl/hx20_deck.sv` | Deck view: loads `boot2.rom` into DDR3, paints the LCD into it |
 | `HX20.sdc` | Timing constraints for the core (multicycle paths of the CPU buses) |
 | `sys/` | MiSTer framework, unmodified |
 | `tools/make_blank_tape.py` | Makes blank WAV tapes to save onto |
+| `tools/make_deck.py` | Makes `boot2.rom`, the deck view picture |
 | `releases/` | Prebuilt bitstreams |
 | `LICENSE` | GNU General Public License v3 |
 | `games/HX20/snake.wav` | Sample game on a cassette image |
+| `games/HX20/boot2.rom` | Deck view picture (photo of the author's HX-20) |
+| `docs/` | Screenshot for this README |
 | `Jenkinsfile` | CI build (Quartus in a Kubernetes pod) |
 
 ## References
@@ -290,7 +334,8 @@ the License, or (at your option) any later version. See [LICENSE](LICENSE).
 This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
 without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 
-The HX-20 ROMs are not part of this project and are not covered by this license.
+The HX-20 ROMs are not part of this project and are not covered by this license. The photo in
+`games/HX20/boot2.rom` and `docs/deck_view.jpg` is the author's own and is covered by it.
 
 ## Credits
 
