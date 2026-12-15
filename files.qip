@@ -3,6 +3,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/hx20_tape_player.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/hx20_microcassette.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/hx20_key_pacer.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/hx20_backup.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/hx20_deck.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/HX20_top_mister.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/HX20_dual_bus.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/HX20_memory_shared.sv

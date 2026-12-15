@@ -136,6 +136,7 @@ localparam CONF_STR = {
     "R11,Cassette Fast Fwd 10s;",
     "O2,RAM expansion,16 KB (32 KB total),None;",
     "O1,Aspect ratio,4:3,Full Screen;",
+    "O3,HDMI view,Deck,Screen only;",
     "R0,Reset;",
     "R6,Reset CPUs;",
     "V,v",`BUILD_DATE
@@ -229,8 +230,11 @@ wire        bk_we;
 wire  [7:0] bk_wdata;
 wire  [7:0] bk_rdata;
 wire        bk_hold;
-// The only download into the core is the boot ROMs (above); cassettes are
-// WAV images on the tape decks.
+// The downloads into the core are the boot ROMs (above) and the optional
+// deck picture boot2.rom (index 0x80, see hx20_deck); cassettes are WAV
+// images on the tape decks.
+wire        deck_dl = hps_ioctl_download && (hps_ioctl_index[7:0] == 8'h80);
+wire        deck_dl_wait;
 wire        ioctl_download = rom_ioctl_download;
 wire [15:0] ioctl_index = rom_ioctl_index;
 wire        ioctl_wr = rom_ioctl_wr;
@@ -280,7 +284,7 @@ hps_io #(.CONF_STR(CONF_STR), .VDNUM(3)) hps_io
     .ioctl_din(8'd0),
     .ioctl_rd(),
     .ioctl_file_ext(ioctl_file_ext),
-    .ioctl_wait(1'b0),
+    .ioctl_wait(deck_dl_wait),
     .RTC(hps_rtc),
     .TIMESTAMP(hps_timestamp),
     .new_vmode(1'b0),
@@ -1575,13 +1579,39 @@ assign SD_SCK  = 1'b0;
 assign SD_MOSI = 1'b0;
 assign SD_CS   = 1'b1;
 
-assign DDRAM_CLK      = 1'b0;
-assign DDRAM_BURSTCNT = 8'd0;
-assign DDRAM_ADDR     = 29'd0;
-assign DDRAM_RD       = 1'b0;
-assign DDRAM_DIN      = 64'd0;
-assign DDRAM_BE       = 8'd0;
-assign DDRAM_WE       = 1'b0;
+// Deck view (HDMI): boot2.rom in DDR3 as the framebuffer, with the LCD
+// painted into it. Dots are sampled from the video scan on the middle
+// line of each dot row, one pixel before each dot ends: the LCD pixel
+// path lags the counters by one to three pixels.
+wire [9:0] deck_lx = hcnt - LCD_X0;
+wire [9:0] deck_ly = vcnt - LCD_Y0;
+wire       deck_ready;
+
+hx20_deck deck
+(
+    .clk(clk_sys),
+    .reset(1'b0),
+    .dl(deck_dl),
+    .dl_wr(hps_ioctl_wr),
+    .dl_addr(hps_ioctl_addr),
+    .dl_data(hps_ioctl_dout),
+    .dl_wait(deck_dl_wait),
+    .cap(ce_pix_div2 && lcd_area && (deck_lx[1:0] == 2'd3) && (deck_ly[1:0] == 2'd2)),
+    .cap_bit(rom_boot_ready && !rom_boot_hold_active && lcd_px_on_q),
+    .cap_x(deck_lx[8:2]),
+    .cap_y(deck_ly[6:2]),
+    .ready(deck_ready),
+    .DDRAM_BURSTCNT(DDRAM_BURSTCNT),
+    .DDRAM_ADDR(DDRAM_ADDR),
+    .DDRAM_BUSY(DDRAM_BUSY),
+    .DDRAM_DOUT(DDRAM_DOUT),
+    .DDRAM_DOUT_READY(DDRAM_DOUT_READY),
+    .DDRAM_RD(DDRAM_RD),
+    .DDRAM_DIN(DDRAM_DIN),
+    .DDRAM_BE(DDRAM_BE),
+    .DDRAM_WE(DDRAM_WE)
+);
+assign DDRAM_CLK = clk_sys;
 
 assign SDRAM_CLK  = 1'b0;
 assign SDRAM_CKE  = 1'b0;
@@ -1613,12 +1643,12 @@ assign UART_DTR = 1'b0;
 assign USER_OUT = 7'h7F;
 
 `ifdef MISTER_FB
-assign FB_EN          = 1'b0;
-assign FB_FORMAT      = 5'd0;
-assign FB_WIDTH       = 12'd0;
-assign FB_HEIGHT      = 12'd0;
-assign FB_BASE        = 32'd0;
-assign FB_STRIDE      = 14'd0;
+assign FB_EN          = deck_ready && !status[3];
+assign FB_FORMAT      = 5'b00100;          // 16 bpp RGB565
+assign FB_WIDTH       = 12'd1920;
+assign FB_HEIGHT      = 12'd1080;
+assign FB_BASE        = 32'h3000_0000;
+assign FB_STRIDE      = 14'd3840;
 assign FB_FORCE_BLANK = 1'b0;
 `ifdef MISTER_FB_PALETTE
 assign FB_PAL_CLK  = 1'b0;
