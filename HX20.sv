@@ -1643,7 +1643,11 @@ assign UART_DTR = 1'b0;
 assign USER_OUT = 7'h7F;
 
 `ifdef MISTER_FB
-assign FB_EN          = deck_ready && !status[3];
+// The scaler cannot shrink a framebuffer (it turns downscaling off in
+// framebuffer mode), so the 1920x1080 deck needs an HDMI mode at least
+// that big; otherwise HDMI shows the plain screen.
+wire   deck_fits      = (HDMI_WIDTH >= 12'd1920) && (HDMI_HEIGHT >= 12'd1080);
+assign FB_EN          = deck_ready && deck_fits && !status[3];
 assign FB_FORMAT      = 5'b00100;          // 16 bpp RGB565
 assign FB_WIDTH       = 12'd1920;
 assign FB_HEIGHT      = 12'd1080;
