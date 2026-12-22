@@ -28,11 +28,16 @@ peripherals and the machine around them, and shows the LCD on the MiSTer's video
   an on-screen tape counter.
 - **Built-in microcassette (`CAS0:`)**: `LOAD`, `SAVE` and `WIND`, driven by the slave CPU's
   own microcassette code.
+- **External display** on the high-speed serial port: text (`SCREEN 1,0`) in 32×16 or 80×24,
+  and graphics in four colours (`SCREEN 0,1`) or high resolution (`SCREEN 0,2`); see
+  [External display](#external-display).
+- **TF-20 floppy unit**: the complete unit with its own Z80, running its original ROM and
+  system disk; two drives with images on the SD card (see [Floppy unit](#floppy-unit-tf-20)).
 - **Piezo speaker** (`BEEP`, `SOUND`).
 - **PS/2 or USB keyboard**, with a key queue so fast typing and pasted text are not dropped.
 
-Not emulated: the dot-matrix printer, the RS-232C and serial ports, the option ROM socket and
-the expansion unit's ROM sockets.
+Not emulated: the dot-matrix printer, the RS-232C port, the option ROM socket and the expansion
+unit's ROM sockets.
 
 ## Installation
 
@@ -43,7 +48,9 @@ the expansion unit's ROM sockets.
 4. Optional, recommended: create a battery RAM file (see [Battery RAM file](#battery-ram-file)).
 5. Start **HX20** from the *Computer* menu.
 6. Optional: copy `games/HX20/snake.wav` to `games/HX20/` for a game to try (see
-   [Sample game: Snake](#sample-game-snake)).
+   [Sample game: Snake](#sample-game-snake)), and `games/HX20/tetris.wav` or
+   `games/HX20/tetris.img` for one that uses the external display (see [Tetris](#tetris)). There
+   is [Pac-Man](#pac-man) too: `games/HX20/pacman.wav` or `games/HX20/pacman.img`.
 
 ### ROMs
 
@@ -67,6 +74,9 @@ each part and keeps both CPUs in reset until all five are present and correct:
 | Slave CPU ROM | HD6301V1 | `$F000`–`$FFFF` (slave) | `B36F5B99` |
 
 The whole `boot0.rom` has CRC-32 `A12135A5`.
+
+The floppy unit needs one more file, only if you use it: `boot3.rom`, the 2 KB boot ROM of the
+TF-20 (CRC-32 `AF34F084`). Without it the unit stays off.
 
 #### Where to find them
 
@@ -138,6 +148,10 @@ LCD window, 5×5 pixels per dot. The dots darken the glass of the photo itself, 
 has the colour of the real glass. The picture is read from the MiSTer's DDR3 memory by the
 HDMI scaler; the analog (VGA) output keeps the plain screen.
 
+The plain screen draws the LCD, and the [external display](#external-display), in the same way:
+the average grey of the photo's glass, dark dots, and a lighter gap between them. It is a
+640×480 picture with 1280 pixels per line, which leaves room for the gaps.
+
 Requirements:
 
 - HDMI output of at least 1920×1080. The scaler cannot shrink the picture, so the core falls
@@ -162,6 +176,107 @@ python3 tools/make_deck.py photo.png boot2.rom --crop 91,0,3856,2118 --lcd 796,1
 `--lcd` is where the 600×160 LCD dot area goes in that picture (x is rounded down to a
 multiple of 4). `--preview` writes the picture with every dot on, to check the fit. The values
 above are the ones used for the included `boot2.rom`.
+
+## External display
+
+The HX-20 can drive a second screen: a display controller on its high-speed serial port, with
+a TV or monitor behind it. The OSD entry *External display* connects one:
+
+| Setting | Screen |
+|---|---|
+| *Off* | Nothing connected (default): the LCD has its usual place and size, and the deck view works. `SCREEN 1,0` gives `DU Error`, as on a real HX-20. |
+| *32x16* | 32 columns × 16 lines, the size of the original controllers |
+| *80x24* | 80 columns × 24 lines. Not a size from the time, but the HX-20's ROM asks the display for its size, so BASIC works with it unpatched. |
+
+The LCD moves to the top of the picture and stays live. The deck view has no room for a second
+screen, so HDMI shows the plain screen while a display is connected. Changing the setting is
+like swapping the controller: its screen is cleared, and BASIC needs a new `SCREEN 1,0`.
+
+```basic
+SCREEN 1,0        : REM text to the external display
+WIDTH 80,50       : REM virtual screen, up to 16384 characters; the display is a window on it
+SCREEN 0,0        : REM back to the LCD
+```
+
+Graphics have two modes. Text then stays on the LCD: like the original, the display shows either
+text or graphics, so `SCREEN 1,1` gives `FC Error`.
+
+| | Dots | Colours |
+|---|---|---|
+| `SCREEN 0,1` | 128×64 | Four: green, yellow, blue, red (0–3), or after `COLOR ,,1` white, cyan, magenta, orange |
+| `SCREEN 0,2` | 128×96 | Two |
+
+```basic
+10 SCREEN 0,1:COLOR 1,0,0:GCLS     : REM yellow on green
+20 LINE(0,0)-(127,95),PSET,3       : REM a red line
+30 PSET(64,10):PRINT POINT(64,10)  : REM a yellow dot; prints 1 on the LCD
+```
+
+In both modes the vertical coordinate runs from 0 to 95. With 64 rows, coordinate N is on row
+`2*N\3`, as Epson's BASIC manual describes.
+
+| `SCREEN 1,0`, 80x24 | `SCREEN 0,1` | `SCREEN 0,2` |
+|---|---|---|
+| ![Text](screenshots/external-80x24.png) | ![Colour graphics](screenshots/graphics-colour-set0.png) | ![High resolution](screenshots/graphics-high-resolution.png) |
+
+How true is it to the original?
+
+- Everything goes over the serial line at 38400 baud, in Epson's EPSP protocol, driven by the
+  unmodified ROMs. Printing is as slow as it was.
+- Epson's command description leaves many details open. There, the display does what the
+  HX-20's own LCD driver does for the same command. `sim/display/run.sh` checks this: it
+  sends the same random commands to the display and to the ROM's LCD driver code, and compares
+  every answer and the complete screen contents.
+- The characters are the HX-20's own, read from your `boot0.rom`, national sets included. The
+  real controllers had their own character generator, so the letter shapes differ.
+- Text and `SCREEN 0,2` look like the core's LCD, dark dots on grey glass, by choice; the
+  original had green or white on a TV. `SCREEN 0,1` has the colours of the original's video chip, a Motorola
+  MC6847.
+- Lines are drawn dot for dot as the ROM draws them on the LCD, which `sim/display/run.sh`
+  checks as well. Epson's manuals leave some details open; the choices made are listed at the top
+  of `rtl/hx20_display.sv`.
+
+## Floppy unit (TF-20)
+
+The TF-20 is a box with two 5¼-inch drives and a computer of its own, connected to the
+high-speed serial port. The core contains that computer: the Z80 at 4 MHz with 64 KB RAM, the
+floppy controller, the serial controller and the drives. The software is Epson's own.
+
+You need the unit's boot ROM as `games/HX20/boot3.rom` (see [ROMs](#roms)) and an image of the
+TF-20 system disk that came with it. Both are copyrighted and not included.
+
+1. Set the OSD entry *TF-20 floppy unit* to *On*.
+2. Mount the system disk under *Floppy A:*, and if you like a second disk under *Floppy B:*.
+3. Start BASIC from the HX-20's menu. It loads Disk BASIC from drive A: by itself.
+
+```basic
+FILES "A:"                : REM what is on the disk
+LOAD "B:TETRIS.BAS",R     : REM load and run
+SAVE "B:MYPROG"
+FRMAT "B:"                : REM format a new disk: erases everything on it, 45 seconds
+```
+
+An image is the plain contents of a disk, 327,680 bytes: 40 cylinders × 2 sides × 16 sectors ×
+256 bytes, in that order. Images in other formats (IMD, TD0) must be converted first.
+`tools/make_disk.py` makes a data disk with files from your PC, and lists an image:
+
+```sh
+python3 tools/make_disk.py mydisk.img PROG1.BAS PROG2.BAS   # programs as text, or saved with ,A
+python3 tools/make_disk.py --list mydisk.img
+```
+
+The user LED is on while a disk is being written; wait for it before you switch off. Turning the
+unit off in the OSD is its power switch. A reset of the HX-20 does not reset it, as in reality.
+
+How true is it to the original?
+
+- The Z80 runs the original boot ROM and disk software, with the board's wait states. The
+  drives turn at 300 rpm, and starting the motor, stepping and the sectors passing the head take
+  their real time, so the unit is as slow as it was. The drives make no sound.
+- An image holds only the sector contents. Things that a real disk has besides, are not kept:
+  deleted-data marks, damaged sectors, other sector sizes and copy protections.
+- `sim/tf20/run.sh` boots the unit with your ROM and system disk in a simulation, and does what
+  the HX-20 does: load Disk BASIC, write and read back files, format a disk.
 
 ## Keyboard
 
@@ -259,12 +374,88 @@ and Q quits; BREAK quits at any time.
 | K | left |
 | L | right |
 
+## Tetris
+
+TETRIS is played on the [external display](#external-display); the LCD shows the keys. It is
+written in HD6301 machine code for this project, and comes in two versions: with characters, for
+both text sizes, and with colour graphics. Set *External display* to *32x16* or *80x24* (for the
+graphics version they are the same), then load it from tape or disk:
+
+| | Mount | Characters | Colour graphics |
+|---|---|---|---|
+| Tape | *Cassette (CAS1:)* | `tetris.wav`: `LOAD "CAS1:TETRIS",R` | `tetrisg.wav`: `LOAD "CAS1:TETRISG",R` |
+| Disk | `tetris.img` as *Floppy B:*, with a system disk in A: | `LOAD "B:TETRIS.BAS",R` | `LOAD "B:TETRISG.BAS",R` |
+
+A tape takes about two minutes.
+
+| Key | |
+|---|---|
+| K, L or the cursor keys | left, right |
+| A or cursor up | turn |
+| Z or cursor down | down, one row at a time |
+| SPACE | drop |
+| P | pause |
+| C | graphics: the other colour set |
+| Q or BREAK | quit |
+
+| Characters, 32x16 | Colour graphics |
+|---|---|
+| ![TETRIS with characters](screenshots/tetris-32x16.png) | ![TETRIS with graphics](screenshots/tetris-graphics-set1.png) |
+
+One, two, three or four rows at once give 40, 100, 300 or 1200 points times the level; dropping
+gives a few points as well. The level goes up every ten rows, and the pieces fall faster up to
+level 10. The program sends only what changes, about 5 to 7 ms per command on the serial line, so
+a real HX-20 with a display controller should manage it too (not tried). Landing bricks, full rows,
+a new level and the end of the game have their sounds.
+
+The source is in `games/tetris/`; `games/tetris/make.py` builds the BASIC programs and the disk.
+
+## Pac-Man
+
+PACMAN is for the [external display](#external-display) too, in colour graphics, and also written
+for this project. Set *External display* to *32x16* or *80x24* (the game is the same), then load it:
+
+| | Mount | |
+|---|---|---|
+| Disk | `pacman.img` as *Floppy B:*, with a system disk in A: | `LOAD "B:PACMAN.BAS",R` |
+| Tape | `pacman.wav` as *Cassette (CAS1:)* | `LOAD "CAS1:PACMAN",R` |
+
+The tape takes a little over three minutes.
+
+![PACMAN](screenshots/pacman.png)
+
+| Key | |
+|---|---|
+| K, L, A, Z or the cursor keys | left, right, up, down |
+| SPACE | start |
+| P | pause |
+| C | the other colour set |
+| Q or BREAK | quit |
+
+A direction can be given early: Pac-Man takes it at the first opening. A pill gives 10 points, a
+power pill 50, and the ghosts 200, 400 and 800 while they flee. The red ghost follows Pac-Man, the
+second goes for the place he is heading to, and the third turns shy when it gets near. Every
+level is a little faster, and the ghosts flee for a shorter time.
+
+The figures move half a cell at a time. That is not a choice of style but the speed of the serial
+line: every line of dots takes 7 ms, so the game compares the old and the new picture in memory
+and sends only the runs of dots that differ, about 25 per turn.
+
+It needs an HX-20 with the 16 KB expansion, which the core has. The source is in `games/pacman/`:
+`maze.txt` is the maze, `maze.py` turns it into tables, `make.py` builds the BASIC program and the
+disk.
+
+Both games play their sounds in the background. `games/lib/sound.asm` gives them to the slave CPU,
+which plays a tone by itself, with its command `$31`: any pitch, and lengths in steps of 0.4 ms,
+where BASIC's `SOUND` has steps of 0.1 s.
+
 ## Other OSD entries
 
 | Entry | Function |
 |---|---|
 | *Aspect ratio* | 4:3 or full screen (plain screen) |
 | *HDMI view* | Deck view or the plain screen only (see [Deck view](#deck-view)) |
+| *TF-20 floppy unit* | Power switch of the floppy unit (see [Floppy unit](#floppy-unit-tf-20)) |
 | *Reset* | Reset the whole machine (RAM is kept, as on the real reset switch) |
 | *Reset CPUs* | Reset only the two CPUs |
 
@@ -304,13 +495,26 @@ branch) and archives the bitstream as `dist/HX20_<date>-<commit>.rbf`.
 | `rtl/hx20_key_pacer.sv` | Key queue that waits for the ROM's keyboard scans |
 | `rtl/hx20_backup.sv` | Battery RAM file: load at mount, write back changes |
 | `rtl/hx20_deck.sv` | Deck view: loads `boot2.rom` into DDR3, paints the LCD into it |
+| `rtl/hx20_lcd_video.sv` | The LCD in the plain screen, and the look of an LCD's dots |
+| `rtl/hx20_display.sv` | External display: commands, text and graphics memory, characters, video |
+| `rtl/epsp_device.sv` | Device side of the serial protocol (EPSP) on the high-speed serial port |
+| `rtl/tf20/` | TF-20: the board (`tf20.sv`), floppy controller, serial controller, drives; Z80 (`t80/`) |
 | `HX20.sdc` | Timing constraints for the core (multicycle paths of the CPU buses) |
 | `sys/` | MiSTer framework, unmodified |
 | `tools/make_blank_tape.py` | Makes blank WAV tapes to save onto |
 | `tools/make_deck.py` | Makes `boot2.rom`, the deck view picture |
+| `tools/make_disk.py` | Makes and lists TF-20 disk images |
+| `tools/as6301.py` | HD6301 assembler, for the games |
+| `sim/tf20/` | Test of the floppy unit with its original software (Verilator) |
+| `games/tetris/`, `games/pacman/` | Sources of the games, each with a test that plays it |
+| `games/lib/` | What the games share: sound, and machine code as a BASIC program |
+| `sim/lcd/` | Test of the LCD in the plain screen (Verilator) |
+| `sim/display/` | Test of the external display against the ROM's LCD driver (Verilator) |
 | `releases/` | Prebuilt bitstreams |
 | `LICENSE` | GNU General Public License v3 |
 | `games/HX20/snake.wav` | Sample game on a cassette image |
+| `games/HX20/tetris.wav`, `tetrisg.wav`, `tetris.img` | TETRIS on cassette and on floppy disk |
+| `games/HX20/pacman.wav`, `pacman.img` | PACMAN on cassette and on floppy disk |
 | `games/HX20/boot2.rom` | Deck view picture (photo of the author's HX-20) |
 | `docs/` | Screenshot for this README |
 | `Jenkinsfile` | CI build (Quartus in a Kubernetes pod) |
@@ -322,6 +526,14 @@ branch) and archives the bitstream as `dist/HX20_<date>-<commit>.rbf`.
 - Epson, *HX-20 Technical Manual* (H8290013) and *HX-20 User Manual*.
 - [Epson HX-20 memory map](https://electrickery.hosting.philpem.me.uk/comp/hx20/memoryMap.html)
   (expansion unit configurations).
+- Epson, *EPSP* protocol and *Screen Command* descriptions (1982), for the external display;
+  collected on the same site.
+- Epson, *HX-20 BASIC Reference Manual* and the display controller chapter (4.4) of the
+  *Technical Manual*, for the graphics modes.
+- Epson, *TF-20 Technical Manual*, and the schematics of its boards; data sheets of the
+  µPD765A and µPD7201.
+- [hex20](https://github.com/kobolt/hex20), whose HD6301 emulator runs the ROM code in
+  `sim/display/` and the games in `games/tetris/test/` and `games/pacman/test/`.
 
 ## License
 
@@ -340,5 +552,6 @@ The HX-20 ROMs are not part of this project and are not covered by this license.
 ## Credits
 
 The MiSTer framework in `sys/` is by Sorgelig and the MiSTer contributors, under the licences
-in its file headers. Epson HX-20 is a trademark of Seiko Epson Corporation; this project is
+in its file headers. The Z80 in `rtl/tf20/t80/` is T80 by Daniel Wallner, MikeJ, Sorgelig and
+others, under the licence in its files. Epson HX-20 is a trademark of Seiko Epson Corporation; this project is
 not affiliated with Epson.
