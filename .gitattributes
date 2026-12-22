@@ -1,0 +1,5 @@
+# Never convert line endings in images of disks, tapes, ROMs and bitstreams
+*.img binary
+*.wav binary
+*.rom binary
+*.rbf binary
