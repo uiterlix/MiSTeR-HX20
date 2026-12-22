@@ -89,8 +89,11 @@ The ROMs (version 1.1, the set above) can be found online:
 - The slave CPU ROM on yannis-bench's
   [HX-20 slave CPU page](https://yannis-bench.com/rom/epson-hx-20-slave-cpu), as
   `hx20_slave_b36f5b99.bin`.
+- For the floppy unit, on electrickery's [TF-20 page](https://electrickery.nl/comp/tf20/): the
+  boot ROM in [`TFX.zip`](https://electrickery.nl/comp/tf20/TFX.zip) and the system disk in
+  [`hx20boot.zip`](https://electrickery.nl/comp/tf20/hx20boot.zip).
 
-To make the two files from those downloads:
+To make `boot0.rom` and `boot1.rom` from those downloads:
 
 ```sh
 cat M64023AB.rom M64022AB.rom M64021AB.rom M64020AB.rom > boot0.rom   # $8000 ... $E000
@@ -99,6 +102,15 @@ crc32 boot0.rom boot1.rom    # a12135a5, b36f5b99
 ```
 
 Copy `boot0.rom` and `boot1.rom` to `games/HX20/` on the SD card.
+
+The TF-20's two downloads are an Intel HEX file and an IMD disk image. This converts and checks
+them (needs Python 3), and writes `boot3.rom` and `tf20_system.img`:
+
+```sh
+python3 tools/tf20_files.py TFX.zip hx20boot.zip
+```
+
+Copy these to `games/HX20/` too.
 
 ### First start
 
@@ -243,10 +255,11 @@ high-speed serial port. The core contains that computer: the Z80 at 4 MHz with 6
 floppy controller, the serial controller and the drives. The software is Epson's own.
 
 You need the unit's boot ROM as `games/HX20/boot3.rom` (see [ROMs](#roms)) and an image of the
-TF-20 system disk that came with it. Both are copyrighted and not included.
+TF-20 system disk that came with it, `tf20_system.img`. Both are copyrighted and not included;
+[Where to find them](#where-to-find-them) has links and makes them ready for use.
 
 1. Set the OSD entry *TF-20 floppy unit* to *On*.
-2. Mount the system disk under *Floppy A:*, and if you like a second disk under *Floppy B:*.
+2. Mount the system disk (`tf20_system.img`) under *Floppy A:*, and if you like a second disk under *Floppy B:*.
 3. Start BASIC from the HX-20's menu. It loads Disk BASIC from drive A: by itself.
 
 ```basic
@@ -523,6 +536,7 @@ branch) and archives the bitstream as `dist/HX20_<date>-<commit>.rbf`.
 | `sys/` | MiSTer framework, unmodified |
 | `tools/make_blank_tape.py` | Makes blank WAV tapes to save onto |
 | `tools/make_deck.py` | Makes `boot2.rom`, the deck view picture |
+| `tools/tf20_files.py` | Makes `boot3.rom` and the TF-20 system disk image from their downloads |
 | `tools/make_tape.py` | Makes a cassette from a BASIC program, and checks tapes for damaged blocks |
 | `tools/make_disk.py` | Makes and lists TF-20 disk images |
 | `tools/as6301.py` | HD6301 assembler, for the games |

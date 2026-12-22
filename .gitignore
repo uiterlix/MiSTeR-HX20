@@ -29,6 +29,7 @@ __pycache__/
 
 # ROM images are copyrighted: never commit them
 *.rom
+tf20_system.img
 *.bin
 *.mif
 *.hex
