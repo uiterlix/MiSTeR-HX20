@@ -116,7 +116,7 @@ int main(int argc, char **argv) {
     pill_at = 0xA40 + len; int memend = pill_at + TW * H + 960; memset(mem.ram + memend, 0xA5, 64);
     ents_at = sym(lst, "ents"); int a_wait = sym(lst, "p_wait"), a_play = sym(lst, "p_late"), a_go = sym(lst, "waitgo"), a_loop = sym(lst, "p_loop"), a_all = sym(lst, "nextlev"), a_die = sym(lst, "die"), a_pause = sym(lst, "pa1"), a_new = sym(lst, "g_life");
     int score = sym(lst, "score"), high = sym(lst, "high"), lives = sym(lst, "lives"), a_dir = sym(lst, "want"), a_pills = sym(lst, "pills");
-    int turns = 0, fresh = 1, in_wait = 0, games = 0, deaths = 0, levels = 0, xhigh = 0, xlives = 3, xlev = 1, checked = 1, plan = -1, pics = 0, paused = 0, quit = 0, late = 0, frames = 0;
+    int per = 0, npic = 0; unsigned long long play = 0; int turns = 0, fresh = 1, in_wait = 0, games = 0, deaths = 0, levels = 0, xhigh = 0, xlives = 3, xlev = 1, checked = 1, plan = -1, pics = 0, paused = 0, quit = 0, late = 0, frames = 0;
     unsigned long long keyt = 0, turnt = 0, lastloop = 0, sum = 0, longest = 0, s0 = 0, nsent = 0, off = 0, offmax = 0;
     cpu.sp = 0x04A0; cpu.pc = 0xA40; cpu.i = 0; mem.ram[cpu.sp--] = 0x00; mem.ram[cpu.sp--] = 0x20; mem.ram[0x26] = mem.ram[0x4F] = 0x98; memset(lcd, 0x55, sizeof lcd);
     for (;;) {
@@ -128,7 +128,9 @@ int main(int argc, char **argv) {
         else if (pc == a_play) lastloop = 0;
         else if (pc == a_new) { fresh = 1; in_wait = 0; }
         else if (pc == a_loop) {
-            if (lastloop && t - lastloop > 20480 + 2500) late++;
+            if (lastloop && t - lastloop > per + 2500) late++;
+            static const int ms[7] = { 120, 112, 104, 97, 91, 85, 80 }; per = 256 * ms[xlev > 7 ? 6 : xlev - 1];
+            if (lastloop) { CHECK(t - lastloop > per - 2500, "picture after %.1f ms in level %d", (t - lastloop) / 614.4, xlev); play += t - lastloop; npic++; }
             frames++; lastloop = turnt = t; checked = 0; s0 = sent; paused = 0;
         }
         else if (pc == a_all) { readents(); account(); levels++; xlev++; for (int i = 0; i < TW * H; i++) CHECK(!mem.ram[pill_at + i], "level over with pills left"); }
@@ -177,7 +179,7 @@ int main(int argc, char **argv) {
     }
     for (int i = 0; i < 64; i++) CHECK(mem.ram[memend + i] == 0xA5, "memory after the program changed");
     CHECK(cpu.sp == 0x04A0, "stack %04X at the end", cpu.sp); CHECK(nnotes > 10, "no sound"); CHECK(!cpu.i, "interrupts off at the end"); CHECK(mem.ram[0x26] == mem.ram[0x4F], "LCDCTL at the end");
-    printf("%s: %d pictures, %d games, %d deaths, %d levels, %d ghosts eaten, best %d; a picture takes %.1f ms on average, %.1f at most, of 33.3; %d late; %.0f bytes to the LCD; interrupts off for %.1f ms at most; %d notes, waited %.0f ms for the slave\n",
-           fails ? "FAILED" : "PASSED", turns, games, deaths, levels, eaten, xhigh, sum / 614.4 / turns, longest / 614.4, late, (double)nsent / turns, offmax / 614.4, nnotes, blocked / 614.4);
+    printf("%s: %d pictures, %d games, %d deaths, %d levels, %d ghosts eaten, best %d; a picture takes %.1f ms on average, %.1f at most; one every %.1f ms, %d late; %.0f bytes to the LCD; interrupts off for %.1f ms at most; %d notes, waited %.0f ms for the slave\n",
+           fails ? "FAILED" : "PASSED", turns, games, deaths, levels, eaten, xhigh, sum / 614.4 / turns, longest / 614.4, play / 614.4 / npic, late, (double)nsent / turns, offmax / 614.4, nnotes, blocked / 614.4);
     return fails != 0;
 }

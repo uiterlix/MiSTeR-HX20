@@ -456,10 +456,11 @@ quits.
 
 ![PACLCD](screenshots/pacman-lcd.png)
 
-This one is fluid: 30 pictures a second, in which everything moves dot by dot. The LCD is connected
+This one is fluid: in every picture everything moves by one dot. There are 20 pictures a second in
+the first level, and more in each following one, up to 30 from the seventh on. The LCD is connected
 to the CPU directly, and the program writes to its six controller chips itself instead of through
-the ROM, about 50 bytes per picture. The core's chips are ready at once; a real HX-20's need some
-time for every byte, and its LCD is slow to change, so it may look less crisp there (not tried).
+the ROM, about 50 bytes per picture. It has been played on a real HX-20 too, at 30 pictures a
+second: the figures stay sharp.
 
 The source is in `games/pacman/lcd/`: `maze.txt` and `figures.txt` are the maze and the figures,
 `tables.py` turns them into tables.
@@ -522,6 +523,7 @@ branch) and archives the bitstream as `dist/HX20_<date>-<commit>.rbf`.
 | `sys/` | MiSTer framework, unmodified |
 | `tools/make_blank_tape.py` | Makes blank WAV tapes to save onto |
 | `tools/make_deck.py` | Makes `boot2.rom`, the deck view picture |
+| `tools/make_tape.py` | Makes a cassette from a BASIC program, and checks tapes for damaged blocks |
 | `tools/make_disk.py` | Makes and lists TF-20 disk images |
 | `tools/as6301.py` | HD6301 assembler, for the games |
 | `sim/tf20/` | Test of the floppy unit with its original software (Verilator) |

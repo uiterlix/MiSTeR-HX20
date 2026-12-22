@@ -5,8 +5,9 @@
 ; Six controller chips of 40 x 16 dots each drive the LCD. The ROM's routines
 ; for it take their time, so the program talks to the chips itself, as the ROM
 ; does (its routine at $F50D): a byte is eight dots, and takes about 40 cycles.
-; Thirty times a second everything that moves takes a step of one dot. The
-; pictures are made in memory, and only the bytes around the figures are sent.
+; In every picture everything that moves takes a step of one dot; there are 20
+; pictures a second in the first level and 30 from the seventh on. They are
+; made in memory, and only the bytes around the figures are sent.
 ;
 ; The maze has 15 x 5 cells of 6 x 6 dots, walls included; the figures are 5 x 5.
 
@@ -17,9 +18,6 @@ LCDCTL  EQU $26         ; bits 0-2: chip, 3: 1 command, 0 data; others not ours
 LCDDATA EQU $2A         ; writing: the byte; reading gives the chip its clock
 LCDSHAD EQU $4F         ; the ROM's copy of LCDCTL
 FRC     EQU $09         ; free-running counter, 614.4 kHz
-
-; Times in units of 256 counts, 0.417 ms
-FRAME   EQU 80          ; 33 ms: 30 pictures a second
 
 W       EQU 16          ; cells; the 16th column is outside, in the tunnel
 H       EQU 5
@@ -101,6 +99,7 @@ prize   RMB 1           ; ghosts eaten in that time
 phase   RMB 1           ; time until the ghosts change between hunting
 hunt    RMB 1           ; and going to their corners
 speed   RMB 1
+period  RMB 2           ; time for a picture, in 0.417 ms
 dead    RMB 1
 moving  RMB 1
 frames  RMB 1           ; counts the pictures
@@ -189,8 +188,7 @@ newgame CLRA
         STAA levbcd
         LDAA #3
         STAA lives
-        LDAA speeds
-        STAA speed
+        JSR setspeed
 newmaze LDX #pill               ; a pill in every cell
         LDAB #W*H
 nm1     LDAA #1
@@ -272,16 +270,23 @@ nl1     PSHA
         ADDA #1
         DAA
         STAA levbcd
-nl2     LDAB level
+nl2     BSR setspeed
+        JSR newmaze
+        JMP drawall
+
+; The speeds of this level.
+setspeed LDAB level
         CMPB #7
-        BCS nl3
+        BCS ss_1
         LDAB #7
-nl3     LDX #speeds-1
+ss_1    LDX #speeds-1
         ABX
         LDAA 0,X
         STAA speed
-        JSR newmaze
-        JMP drawall
+        LDAB periods-speeds,X
+        CLRA
+        STD period
+        RTS
 
 die     LDX #s_die
         JSR sound
@@ -355,12 +360,12 @@ p_bit   INCB
         STAB want
 p_2     LDD clock
         SUBD turnt
-        SUBD #FRAME
+        SUBD period
         BMI p_wait
-        SUBD #FRAME             ; a whole picture late: do not try to catch up
+        SUBD period             ; a whole picture late: do not try to catch up
         BPL p_late
         LDD turnt
-        ADDD #FRAME
+        ADDD period
         STD turnt
         BRA p_loop
 p_end   RTS
@@ -377,7 +382,7 @@ pa1     JSR getkeys
         CLR newk
 pa2     RTS
 
-; The time the ghosts flee; else hunting (16 s) and corners (5 s).
+; The time the ghosts flee; else hunting (480 pictures) and corners (160).
 timers  LDAA flee
         BEQ ti1
         DECA
@@ -685,7 +690,8 @@ getkeys BSR tick
 
 ; -------------------------------------------------------------- tables
 speeds  FCB 165,185,200,215,230,240,250 ; ghosts, in 1/256 of Pac-Man's
-fleefor FCB 50,43,36,30,24,20,16        ; in four pictures, 133 ms
+periods FCB 120,112,104,97,91,85,80     ; for a picture: 50 to 33 ms
+fleefor FCB 50,43,36,30,24,20,16        ; in four pictures
 
 ; Notes: half a period in cycles, length in 0.417 ms; 0,0 ends.
 s_start FDB 587,300, 440,300, 349,300, 440,300, 392,300, 294,600, 0,0
