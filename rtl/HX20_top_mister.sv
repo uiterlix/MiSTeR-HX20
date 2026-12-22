@@ -36,6 +36,11 @@ module HX20_top_mister (
     input  wire [6:0]  lcd_pix_x,
     input  wire [5:0]  lcd_pix_y,
     output wire        lcd_pix_on,
+    // High-speed serial connector (floppy unit, external display): 38400
+    // baud, line level 1 = idle. ser_ce_16x is the E clock, 16 per bit.
+    output wire        ser_txd,
+    input  wire        ser_rxd,
+    output wire        ser_ce_16x,
     output wire [15:0] cpu0_pc,
     output wire [5:0]  cpu0_state_dbg,
     output wire [7:0]  cpu0_ccr_dbg,
@@ -231,12 +236,14 @@ module HX20_top_mister (
     wire        irq0;
     wire        irq1;
     // SCI link: master TxD (P24) to slave RxD (P23) and back, while master
-    // P22 selects the slave (otherwise the lines idle high: the RS-232 side
-    // is not modelled).
+    // P22 selects the slave. With P22 low the master talks to the high-speed
+    // serial connector instead; the line that is not selected idles high.
     wire        txd0, txd1;
     wire        sci_route;
-    wire        rxd0 = sci_route ? txd1 : 1'b1;
+    wire        rxd0 = sci_route ? txd1 : ser_rxd;
     wire        rxd1 = sci_route ? txd0 : 1'b1;
+    assign      ser_txd = sci_route ? 1'b1 : txd0;
+    assign      ser_ce_16x = e_ce;
     wire        cpu0_sleep;
     wire        tout0, tout0_strobe;
     wire        tout1, tout1_strobe;

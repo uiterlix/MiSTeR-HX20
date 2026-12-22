@@ -131,12 +131,16 @@ localparam CONF_STR = {
     "SC0,RAM,Battery RAM file;",
     "S1,WAV,Cassette (CAS1:);",
     "S2,WAV,Microcassette (CAS0:);",
+    "SC3,IMGDSK,Floppy A:;",
+    "SC4,IMGDSK,Floppy B:;",
     "R9,Rewind Cassette;",
     "R10,Cassette Rewind 10s;",
     "R11,Cassette Fast Fwd 10s;",
     "O2,RAM expansion,16 KB (32 KB total),None;",
     "O1,Aspect ratio,4:3,Full Screen;",
     "O3,HDMI view,Deck,Screen only;",
+    "O45,External display,Off,32x16,80x24;",
+    "O7,TF-20 floppy unit,Off,On;",
     "R0,Reset;",
     "R6,Reset CPUs;",
     "V,v",`BUILD_DATE
@@ -163,8 +167,8 @@ wire  [5:0] sd_blk_cnt;
 wire        sd_rd;
 wire        sd_wr;
 wire        sd_ack;
-wire  [2:0] sd_ack_v;
-wire  [2:0] img_mounted_v;
+wire  [4:0] sd_ack_v;
+wire  [4:0] img_mounted_v;
 assign      sd_ack = sd_ack_v[0];
 // External cassette (CAS1:) tape player on virtual drive 1 (OSD "S1").
 wire [31:0] tape_sd_lba;
@@ -201,7 +205,7 @@ wire        cas0_p40, cas0_p46, cas0_mi1;
 wire [15:0] slave_cycles;
 wire  [7:0] slave_p4;
 wire        slave_p21;
-wire  [8:0] sd_buff_addr;
+wire [13:0] sd_buff_addr;
 wire  [7:0] sd_buff_dout;
 wire  [7:0] sd_buff_din;
 wire        sd_buff_wr;
@@ -222,16 +226,22 @@ wire        rom_ioctl_wr       = hps_ioctl_wr && hps_rom_ioctl;
 wire [15:0] rom_ioctl_index    = {13'd0, hps_rom_slot};
 wire [26:0] rom_ioctl_addr     = {14'd0, hps_ioctl_addr[12:0]};
 // SD slot 0: the battery-backed RAM file (hx20_backup); the tape decks use
-// slots 1 and 2. "SC0" makes MiSTer mount the last chosen file again at
-// every core start.
+// slots 1 and 2, the TF-20's drives 3 and 4. "SC" makes MiSTer mount the
+// last chosen file again at every core start.
 assign sd_blk_cnt = 6'd0;
+wire [31:0] fd_sd_lba      [0:1];
+wire  [5:0] fd_sd_blk_cnt  [0:1];
+wire  [7:0] fd_sd_buff_din [0:1];
+wire  [1:0] fd_sd_rd, fd_sd_wr;
+wire        fd_busy;
 wire [14:0] bk_addr;
 wire        bk_we;
 wire  [7:0] bk_wdata;
 wire  [7:0] bk_rdata;
 wire        bk_hold;
-// The downloads into the core are the boot ROMs (above) and the optional
-// deck picture boot2.rom (index 0x80, see hx20_deck); cassettes are WAV
+// The downloads into the core are the boot ROMs (above), the optional deck
+// picture boot2.rom (index 0x80, see hx20_deck) and the optional boot ROM of
+// the TF-20, boot3.rom (index 0xC0, 2 KB, see tf20); cassettes are WAV
 // images on the tape decks.
 wire        deck_dl = hps_ioctl_download && (hps_ioctl_index[7:0] == 8'h80);
 wire        deck_dl_wait;
@@ -241,7 +251,7 @@ wire        ioctl_wr = rom_ioctl_wr;
 wire [26:0] ioctl_addr = rom_ioctl_addr;
 wire  [7:0] ioctl_dout = hps_ioctl_dout;
 
-hps_io #(.CONF_STR(CONF_STR), .VDNUM(3)) hps_io
+hps_io #(.CONF_STR(CONF_STR), .VDNUM(5)) hps_io
 (
     .clk_sys(clk_sys),
     .HPS_BUS(HPS_BUS),
@@ -261,14 +271,14 @@ hps_io #(.CONF_STR(CONF_STR), .VDNUM(3)) hps_io
     .ps2_mouse_data_in(1'b1),
     .info_req(1'b0),
     .info(8'd0),
-    .sd_lba('{sd_lba, tape_sd_lba, cas0_sd_lba}),
-    .sd_blk_cnt('{sd_blk_cnt, 6'd0, 6'd0}),
-    .sd_rd({cas0_sd_rd, tape_sd_rd, sd_rd}),
-    .sd_wr({cas0_sd_wr, tape_sd_wr, sd_wr}),
+    .sd_lba('{sd_lba, tape_sd_lba, cas0_sd_lba, fd_sd_lba[0], fd_sd_lba[1]}),
+    .sd_blk_cnt('{sd_blk_cnt, 6'd0, 6'd0, fd_sd_blk_cnt[0], fd_sd_blk_cnt[1]}),
+    .sd_rd({fd_sd_rd, cas0_sd_rd, tape_sd_rd, sd_rd}),
+    .sd_wr({fd_sd_wr, cas0_sd_wr, tape_sd_wr, sd_wr}),
     .sd_ack(sd_ack_v),
     .sd_buff_addr(sd_buff_addr),
     .sd_buff_dout(sd_buff_dout),
-    .sd_buff_din('{sd_buff_din, tape_sd_buff_din, cas0_sd_buff_din}),
+    .sd_buff_din('{sd_buff_din, tape_sd_buff_din, cas0_sd_buff_din, fd_sd_buff_din[0], fd_sd_buff_din[1]}),
     .sd_buff_wr(sd_buff_wr),
     .img_mounted(img_mounted_v),
     .img_readonly(img_readonly),
@@ -302,7 +312,7 @@ hx20_backup backup
     .sd_rd(sd_rd),
     .sd_wr(sd_wr),
     .sd_ack(sd_ack_v[0]),
-    .sd_buff_addr(sd_buff_addr),
+    .sd_buff_addr(sd_buff_addr[8:0]),
     .sd_buff_dout(sd_buff_dout),
     .sd_buff_din(sd_buff_din),
     .sd_buff_wr(sd_buff_wr),
@@ -328,7 +338,7 @@ hx20_tape_player tape_player
     .sd_rd(tape_sd_rd),
     .sd_wr(tape_sd_wr),
     .sd_ack(sd_ack_v[1]),
-    .sd_buff_addr(sd_buff_addr),
+    .sd_buff_addr(sd_buff_addr[8:0]),
     .sd_buff_dout(sd_buff_dout),
     .sd_buff_din(tape_sd_buff_din),
     .sd_buff_wr(sd_buff_wr),
@@ -388,7 +398,7 @@ hx20_tape_player cas0_deck
     .sd_rd(cas0_sd_rd),
     .sd_wr(cas0_sd_wr),
     .sd_ack(sd_ack_v[2]),
-    .sd_buff_addr(sd_buff_addr),
+    .sd_buff_addr(sd_buff_addr[8:0]),
     .sd_buff_dout(sd_buff_dout),
     .sd_buff_din(cas0_sd_buff_din),
     .sd_buff_wr(sd_buff_wr),
@@ -825,7 +835,10 @@ end
 // identical keypresses.
 wire [79:0] kbd_matrix = kbd_matrix_raw;
 
-wire [79:0] core_key_matrix = kbd_matrix |
+// DIP switch 4 of the HX-20 (column 3, row 9), ON: a TF-20 is connected, and
+// BASIC loads Disk BASIC from it at its start.
+wire        fd_on;
+wire [79:0] core_key_matrix = kbd_matrix | {40'd0, fd_on, 39'd0} |
                               (80'h1 << 9) |
                               (80'h1 << 19) |
                               (80'h1 << 29);
@@ -836,9 +849,10 @@ always @(posedge clk_sys or posedge ext_reset) begin
     else ce_pix_div2 <= ~ce_pix_div2;
 end
 
-// The pixel rate (half the system clock) is a CE_PIXEL strobe.
+// 640 x 480 timing, counted in steps of two clocks. Each step is two pixels,
+// so that the gaps between the dots of the LCDs can be drawn: 1280 x 480.
 assign CLK_VIDEO = clk_sys;
-assign CE_PIXEL  = ce_pix_div2;
+assign CE_PIXEL  = 1'b1;
 
 reg [9:0] hcnt = 10'd0;
 reg [9:0] vcnt = 10'd0;
@@ -858,18 +872,6 @@ always @(posedge clk_sys or posedge ext_reset) begin
     end
 end
 
-always @(posedge clk_sys or posedge ext_reset) begin
-    if (ext_reset) begin
-        lcd_area_q <= 1'b0;
-        lcd_px_on_q <= 1'b0;
-    end else if (ce_pix_div2) begin
-        // Give the LCD RAM decode and bit-select path a full pixel period to
-        // settle before it drives the MiSTer RGB mux.
-        lcd_area_q <= lcd_area;
-        lcd_px_on_q <= lcd_px_on;
-    end
-end
-
 wire h_vis = (hcnt < 10'd640);
 wire v_vis = (vcnt < 10'd480);
 wire vis   = h_vis & v_vis;
@@ -880,22 +882,38 @@ wire vga_hs_c = ~((hcnt >= 10'd656) && (hcnt < 10'd752));
 wire vga_vs_c = ~((vcnt >= 10'd490) && (vcnt < 10'd492));
 wire vga_de_c = vis;
 
-localparam [9:0] LCD_X0 = 10'd80;
-localparam [9:0] LCD_Y0 = 10'd176;
-localparam [9:0] LCD_W_SCALED = 10'd480;
-localparam [9:0] LCD_H_SCALED = 10'd128;
+// External display (OSD): it gets the picture from line 84 down, and the LCD
+// moves above it at half its size.
+wire ext_disp      = (status[5:4] == 2'd1) || (status[5:4] == 2'd2);
+wire ext_disp_wide = (status[5:4] == 2'd2);
 
-wire lcd_area = vis &&
-                (hcnt >= LCD_X0) && (hcnt < (LCD_X0 + LCD_W_SCALED)) &&
-                (vcnt >= LCD_Y0) && (vcnt < (LCD_Y0 + LCD_H_SCALED));
+wire [9:0] LCD_X0 = ext_disp ? 10'd200 : 10'd80;
+wire [9:0] LCD_Y0 = ext_disp ? 10'd8   : 10'd176;
 
-wire [9:0] lcd_x_full = (hcnt - LCD_X0) >> 2;
-wire [9:0] lcd_y_full = (vcnt - LCD_Y0) >> 2;
-wire [6:0] lcd_x = lcd_x_full[6:0];
-wire [5:0] lcd_y = lcd_y_full[5:0];
+wire       lcd_area;            // dots, in step with hcnt and vcnt
+wire [6:0] lcd_x;
+wire [5:0] lcd_y;
 wire       lcd_px_on;
-reg        lcd_area_q = 1'b0;
-reg        lcd_px_on_q = 1'b0;
+wire       lcd_area_q, lcd_px_on_q;
+wire [1:0] lcd_gap0, lcd_gap1;
+hx20_lcd_video lcd_video
+(
+    .clk(clk_sys),
+    .ce_pix(ce_pix_div2),
+    .hcnt(hcnt),
+    .vcnt(vcnt),
+    .half_size(ext_disp),
+    .x0(LCD_X0),
+    .y0(LCD_Y0),
+    .dot_area(lcd_area),
+    .dot_x(lcd_x),
+    .dot_y(lcd_y),
+    .dot_on(rom_boot_ready && !rom_boot_hold_active && lcd_px_on),
+    .area(lcd_area_q),
+    .on(lcd_px_on_q),
+    .gap0(lcd_gap0),
+    .gap1(lcd_gap1)
+);
 wire [15:0] cpu0_addr;
 wire [7:0]  cpu0_dout;
 wire        cpu0_rw;
@@ -1434,6 +1452,9 @@ HX20_top_mister core (
     .lcd_pix_x(lcd_x),
     .lcd_pix_y(lcd_y),
     .lcd_pix_on(lcd_px_on),
+    .ser_txd(ser_txd),
+    .ser_rxd(ser_rxd),
+    .ser_ce_16x(ser_ce_16x),
     .cpu0_addr(cpu0_addr),
     .cpu0_dout(cpu0_dout),
     .cpu0_rw(cpu0_rw),
@@ -1441,9 +1462,85 @@ HX20_top_mister core (
     .piezo_out(piezo_out)
 );
 
+// External display on the high-speed serial connector. Its characters are
+// the HX-20's own: the module keeps a copy of ROM $F800-$FFFF (slot 0,
+// $E000-$FFFF) as MiSTer loads it.
+wire       ser_txd, ser_ce_16x;
+wire       disp_txd, fd_txd;
+wire       ser_rxd = disp_txd & fd_txd;    // both share the HX-20's input
+wire       ext_area, ext_on, ext_col;
+wire [2:0] ext_code;
+wire [1:0] ext_gap0, ext_gap1;
+hx20_display display
+(
+    .clk(clk_sys),
+    .reset(core_reset),
+    .ce_16x(ser_ce_16x),
+    .enable(ext_disp),
+    .wide(ext_disp_wide),
+    .rxd(ser_txd),
+    .txd(disp_txd),
+    .rom_wr(ioctl_wr && (ioctl_index[2:0] == 3'd0) && (ioctl_addr[12:11] == 2'b11)),
+    .rom_addr(ioctl_addr[10:0]),
+    .rom_data(ioctl_dout),
+    .rom_ready(rom_loaded_ok[0]),
+    .ce_pix(ce_pix_div2),
+    .hcnt(hcnt),
+    .vcnt(vcnt),
+    .vid_area(ext_area),
+    .vid_on(ext_on),
+    .vid_col(ext_col),
+    .vid_code(ext_code),
+    .vid_gap0(ext_gap0),
+    .vid_gap1(ext_gap1)
+);
+
+// TF-20 floppy unit, on the same connector. It has its own power switch (the
+// OSD option) and keeps running when the HX-20 is reset. Without its boot
+// ROM it stays off.
+wire       fd_rom_wr = hps_ioctl_wr && (hps_ioctl_index[7:0] == 8'hC0) && (hps_ioctl_addr[26:11] == 16'd0);
+reg        fd_rom_ok = 1'b0;
+always @(posedge clk_sys) if (fd_rom_wr && (&hps_ioctl_addr[10:0])) fd_rom_ok <= 1'b1;
+assign     fd_on = status[7] && fd_rom_ok;
+tf20 #(.CLK_KHZ(50_000)) floppy
+(
+    .clk(clk_sys),
+    .reset(RESET || !fd_on),
+    .ce_16x(ser_ce_16x),
+    .rxd(ser_txd),
+    .txd(fd_txd),
+    .rom_wr(fd_rom_wr),
+    .rom_addr(hps_ioctl_addr[10:0]),
+    .rom_data(hps_ioctl_dout),
+    .img_mounted(img_mounted_v[4:3]),
+    .img_readonly(img_readonly),
+    .img_size(img_size),
+    .sd_lba(fd_sd_lba),
+    .sd_blk_cnt(fd_sd_blk_cnt),
+    .sd_rd(fd_sd_rd),
+    .sd_wr(fd_sd_wr),
+    .sd_ack(sd_ack_v[4:3]),
+    .sd_buff_addr(sd_buff_addr),
+    .sd_buff_dout(sd_buff_dout),
+    .sd_buff_din(fd_sd_buff_din),
+    .sd_buff_wr(sd_buff_wr),
+    .busy(fd_busy)
+);
+
 reg [7:0] vga_r;
 reg [7:0] vga_g;
 reg [7:0] vga_b;
+
+// The two LCDs never overlap and share their colours. ce_pix_div2 is 0 in the
+// first clock of a step, its left half.
+wire        lcd_ext = ext_disp && ext_area;
+wire [23:0] lcd_rgb;
+hx20_lcd_colour lcd_colour
+(
+    .on(lcd_ext ? ext_on : lcd_px_on_q),
+    .gap(ce_pix_div2 ? (lcd_ext ? ext_gap1 : lcd_gap1) : (lcd_ext ? ext_gap0 : lcd_gap0)),
+    .rgb(lcd_rgb)
+);
 
 // Sample CPU PC into the video clock domain to avoid long half-cycle paths
 // from the CPU's negedge register bank into the scaler pipeline.
@@ -1487,17 +1584,21 @@ always @(*) begin
         vga_r = tape_ind_rgb[23:16];
         vga_g = tape_ind_rgb[15:8];
         vga_b = tape_ind_rgb[7:0];
+    end else if (ext_disp && ext_area) begin
+        // The look of the LCD; in colour graphics the colours of the MC6847.
+        if (!ext_col) {vga_r, vga_g, vga_b} = lcd_rgb;
+        else case (ext_code)
+            3'd0: {vga_r, vga_g, vga_b} = 24'h07FF00;   // set 0: green
+            3'd1: {vga_r, vga_g, vga_b} = 24'hFFFF00;   //        yellow
+            3'd2: {vga_r, vga_g, vga_b} = 24'h3B08FF;   //        blue
+            3'd3: {vga_r, vga_g, vga_b} = 24'hCC003B;   //        red
+            3'd4: {vga_r, vga_g, vga_b} = 24'hFFFFFF;   // set 1: white
+            3'd5: {vga_r, vga_g, vga_b} = 24'h07E399;   //        cyan
+            3'd6: {vga_r, vga_g, vga_b} = 24'hFF1CFF;   //        magenta
+            3'd7: {vga_r, vga_g, vga_b} = 24'hFF8100;   //        orange
+        endcase
     end else if (lcd_area_q) begin
-        // Light green pixels on a dark green background.
-        if (rom_boot_ready && !rom_boot_hold_active && lcd_px_on_q) begin
-            vga_r = 8'hD0;
-            vga_g = 8'hF0;
-            vga_b = 8'hD0;
-        end else begin
-            vga_r = 8'h10;
-            vga_g = 8'h22;
-            vga_b = 8'h10;
-        end
+        {vga_r, vga_g, vga_b} = lcd_rgb;
     end else begin
         vga_r = 8'h00;
         vga_g = 8'h06;
@@ -1505,8 +1606,7 @@ always @(*) begin
     end
 end
 
-// One register stage for colour and syncs alike (CE_PIXEL is every
-// second clock, so the extra clock does not shift the picture).
+// One register stage for colour and syncs alike.
 reg [7:0] vga_r_q, vga_g_q, vga_b_q;
 reg       vga_hs_q, vga_vs_q, vga_de_q;
 always @(posedge clk_sys) begin
@@ -1537,7 +1637,7 @@ assign HDMI_FREEZE = 1'b0;
 assign HDMI_BLACKOUT = 1'b0;
 assign HDMI_BOB_DEINT = 1'b0;
 
-assign LED_USER  = 1'b0;
+assign LED_USER  = fd_busy;       // writing to a floppy image
 assign LED_POWER = 2'b00;
 assign LED_DISK  = 2'b00;
 assign BUTTONS   = 2'b00;
@@ -1583,8 +1683,8 @@ assign SD_CS   = 1'b1;
 
 // Deck view (HDMI): boot2.rom in DDR3 as the framebuffer, with the LCD
 // painted into it. Dots are sampled from the video scan on the middle
-// line of each dot row, one pixel before each dot ends: the LCD pixel
-// path lags the counters by one to three pixels.
+// line of each dot row, one step before each dot ends: the LCD pixel path
+// lags the counters by two steps.
 wire [9:0] deck_lx = hcnt - LCD_X0;
 wire [9:0] deck_ly = vcnt - LCD_Y0;
 wire       deck_ready;
@@ -1598,8 +1698,8 @@ hx20_deck deck
     .dl_addr(hps_ioctl_addr),
     .dl_data(hps_ioctl_dout),
     .dl_wait(deck_dl_wait),
-    .cap(ce_pix_div2 && lcd_area && (deck_lx[1:0] == 2'd3) && (deck_ly[1:0] == 2'd2)),
-    .cap_bit(rom_boot_ready && !rom_boot_hold_active && lcd_px_on_q),
+    .cap(ce_pix_div2 && lcd_area && !ext_disp && (deck_lx[1:0] == 2'd3) && (deck_ly[1:0] == 2'd2)),
+    .cap_bit(lcd_px_on_q),
     .cap_x(deck_lx[8:2]),
     .cap_y(deck_ly[6:2]),
     .ready(deck_ready),
@@ -1649,7 +1749,9 @@ assign USER_OUT = 7'h7F;
 // framebuffer mode), so the 1920x1080 deck needs an HDMI mode at least
 // that big; otherwise HDMI shows the plain screen.
 wire   deck_fits      = (HDMI_WIDTH >= 12'd1920) && (HDMI_HEIGHT >= 12'd1080);
-assign FB_EN          = deck_ready && deck_fits && !status[3];
+// The deck photo has no room for the external display: that shows the
+// plain screen.
+assign FB_EN          = deck_ready && deck_fits && !status[3] && !ext_disp;
 assign FB_FORMAT      = 5'b00100;          // 16 bpp RGB565
 assign FB_WIDTH       = 12'd1920;
 assign FB_HEIGHT      = 12'd1080;

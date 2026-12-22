@@ -314,11 +314,11 @@ module hx20_memory_shared
     wire [9:0] krtn_matrix = compute_krtn(ksc_out,
                                           key_col0, key_col1, key_col2, key_col3,
                                           key_col4, key_col5, key_col6, key_col7);
-    // Ignore default DIP1..DIP3 when detecting "new key pressed" edges.
+    // Ignore the DIP switches (row 9 of columns 0-3) when detecting "new key pressed" edges.
     wire key_any_now = (|(key_col0 & 10'h1FF)) |
                        (|(key_col1 & 10'h1FF)) |
                        (|(key_col2 & 10'h1FF)) |
-                       (|key_col3) | (|key_col4) |
+                       (|(key_col3 & 10'h1FF)) | (|key_col4) |
                        (|key_col5) | (|key_col6) | (|key_col7);
     // Keyboard interrupt (master IRQ1, also seen on P15): a level, low
     // while LCDCTL ($26) bit 4 is set and any key is down. The ROM keeps

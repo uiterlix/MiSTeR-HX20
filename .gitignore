@@ -23,6 +23,9 @@ PLLJ_PLLSPE_INFO.txt
 c5_pin_model_dump.txt
 build_id.v
 dist/
+sim/display/build/
+sim/tf20/build/
+__pycache__/
 
 # ROM images are copyrighted: never commit them
 *.rom
