@@ -1,5 +1,5 @@
 ; PACMAN for the Epson HX-20 with its external display, in colour graphics
-; (SCREEN 0,1). HD6301 machine code, called from BASIC (see make.py).
+; (SCREEN 0,1). HD6301 machine code, called from BASIC (see ../make.py).
 ;
 ; The display hangs on the 38400 baud serial port. A line takes 7 ms to send
 ; and a dot 6, so what matters is how few are needed. Whatever moves is drawn
@@ -22,6 +22,10 @@ TURN    EQU 430         ; at least, for a half step of Pac-Man: 179 ms
 
 W       EQU 11          ; cells
 H       EQU 9
+HOUSEX  EQU 5
+HOUSEY  EQU 4
+RIGHT   EQU 10
+BOTTOM  EQU 8
 BG      EQU 2           ; colours: background, walls, Pac-Man, ghosts
 WALL    EQU 0
 PAC     EQU 1
@@ -698,180 +702,7 @@ gs_fig  LDX me                  ; which figure?
 gs_f1   STAB nspr
         JMP update
 
-; Way out of this cell in B. Hunting: the open way, not back, whose cell is
-; nearest to the target. Fleeing: any.
-choose  LDAA MODE,X
-        CMPA #G_OUT
-        BNE ch_eyes
-        LDAA CX,X
-        LDAB #0
-        CMPA #5
-        BEQ ch_ret
-        LDAB #3
-        BCS ch_ret
-        LDAB #1
-ch_ret  RTS
-ch_eyes CMPA #G_EYES
-        BNE ch_free
-        LDD CX,X
-        JSR cell
-        LDX #home
-        ABX
-        LDAB 0,X
-        RTS
-ch_free JSR ways
-        LDX me
-        LDAB DIR,X
-        EORB #2
-        STAB back
-        LDAA MODE,X
-        CMPA #G_FLEE
-        BNE ch_hunt
-        JSR random
-        ANDB #3
-ch_f1   INCB
-        ANDB #3
-        CMPB back
-        BEQ ch_f1
-        JSR isopen
-        BEQ ch_f1
-        RTS
-ch_hunt JSR target
-        LDAA #$FF
-        STAA bestd
-        CLRB
-ch_h1   STAB way
-        CMPB back
-        BEQ ch_h3
-        JSR isopen
-        BEQ ch_h3
-        LDX me
-        LDAA way
-        JSR nextby
-        ADDA #16                ; the target may lie outside
-        SUBA tx
-        BCC ch_h2
-        NEGA
-ch_h2   ADDB #16
-        SUBB ty
-        BCC ch_h4
-        NEGB
-ch_h4   ABA
-        CMPA bestd
-        BCC ch_h3
-        STAA bestd
-        LDAA way
-        STAA best
-ch_h3   LDAB way
-        INCB
-        CMPB #4
-        BNE ch_h1
-        LDAB best
-        RTS
-
-; Where ghost gno wants to go (+16): its corner, or by its character.
-target  LDAB hunt
-        BEQ ta_corn
-        LDD ents+CX             ; the first hunts Pac-Man
-        ADDA #16
-        ADDB #16
-        STD tx
-        LDAA gno
-        CMPA #1
-        BEQ ta_ret
-        CMPA #2
-        BNE ta_3
-        LDAB ents+DIR           ; the second goes two cells before him
-        ASLB
-        LDX #ahead
-        ABX
-        LDAA tx
-        ADDA 0,X
-        STAA tx
-        LDAA ty
-        ADDA 1,X
-        STAA ty
-ta_ret  RTS
-ta_3    LDX me                  ; the third too, but it is shy when near
-        LDAA CX,X
-        ADDA #16
-        SUBA tx
-        BCC ta_4
-        NEGA
-ta_4    LDAB CY,X
-        ADDB #16
-        SUBB ty
-        BCC ta_5
-        NEGB
-ta_5    ABA
-        CMPA #4
-        BCC ta_ret
-ta_corn LDAB gno
-        ASLB
-        LDX #corners-2
-        ABX
-        LDD 0,X
-        STAA tx
-        STAB ty
-        RTS
-ahead   FCB 0,-2, -2,0, 0,2, 2,0
-corners FCB 26,16, 16,16, 16,24
-
-random  LDD seed
-        LSRD
-        BCC ra1
-        EORA #$B4
-ra1     STD seed
-        RTS
-
-; ---------------------------------------------------------- in the maze
-; Number of cell A,B in B.
-cell    PSHA
-        LDAA #W
-        MUL
-        PULA
-        ABA
-        TAB
-        RTS
-
-; Open ways out of the cell of `me`.
-ways    LDX me
-        LDD CX,X
-        BSR cell
-        LDX #exits
-        ABX
-        LDAA 0,X
-        STAA open
-        RTS
-
-; Z clear: way B is open. Keeps B.
-isopen  LDX #bits
-        ABX
-        LDAA 0,X
-        BITA open
-        RTS
-
-; The cell that `me` goes to in A,B; nextby: way A. The tunnel leads round.
-next    LDX me
-        LDAA DIR,X
-nextby  TAB
-        LDX #steps
-        ABX
-        ABX
-        PSHX
-        LDX me
-        LDD CX,X
-        PULX
-        ADDB 1,X
-        ADDA 0,X
-        BPL ne1
-        LDAA #W-1
-ne1     CMPA #W
-        BNE ne2
-        CLRA
-ne2     RTS
-steps   FCB 0,-1, -1,0, 0,1, 1,0
-bits    FCB 1,2,4,8
+        INCLUDE "walk.asm"
 
 ; Half a step out of the cell: the new place, and none in the tunnel.
 leave   LDX me
@@ -917,34 +748,7 @@ arrive  JSR next
         RTS
 
 ; -------------------------------------------------------------- score
-addscore PSHA
-        TBA
-        ADDA score+2
-        DAA
-        STAA score+2
-        PULA
-        ADCA score+1
-        DAA
-        STAA score+1
-        LDAA score
-        ADCA #0
-        DAA
-        STAA score
-        RTS
-
-newhigh LDD score
-        SUBD high
-        BCS n_ret
-        BNE n_new
-        LDAA score+2
-        CMPA high+2
-        BCS n_ret
-n_new   LDD score
-        STD high
-        LDAA score+2
-        STAA high+2
-        JMP showhigh
-n_ret   RTS
+        INCLUDE "score.asm"
 
 ; ------------------------------------------------------- clock and keys
 ; Display command A, data in pk+1...
@@ -958,25 +762,7 @@ send    STAA pk
 se_ok   BSR tick
 se_ret  RTS
 
-; To be called at least every 100 ms. Every display command does, so that
-; no key press is lost while the program draws.
-tick    LDD FRC
-        SUBD lastt
-        PSHA
-        CLRB
-        ADDD lastt
-        STD lastt
-        PULB
-        CLRA
-        ADDD clock
-        STD clock
-        SUBD scant              ; the keys every 20 ms
-        SUBD #48
-        BMI ti_snd
-        LDD clock
-        STD scant
-        BSR scankeys
-ti_snd  JMP sndtick
+        INCLUDE "clock.asm"
 
 ; Keys down (keys) and keys that went down since the last call (newk).
 getkeys BSR tick
@@ -992,77 +778,7 @@ getkeys BSR tick
         JSR setcol
 gk_ret  RTS
 
-scankeys LDAA held
-        PSHA
-        CLR scan
-        LDX #keytab
-k_1     LDAB 0,X                ; column, row, key
-        BSR column
-        ANDA 1,X
-        BEQ k_2
-        LDAA 2,X
-        ORAA scan
-        STAA scan
-k_2     LDAB #3
-        ABX
-        CPX #keyend
-        BNE k_1
-        LDAB #$DF               ; column 5: cursor keys
-        BSR column
-        LDAB shift
-        ANDB #2
-        BNE k_3
-        LSRA                    ; bit 7 left, bit 6 right
-        LSRA
-        LSRA
-        LSRA
-        LSRA
-        TAB
-        ANDA #4
-        LSRA                    ; K_LEFT
-        ANDB #2
-        ASLB
-        ASLB                    ; K_RIGHT
-        BRA k_4
-k_3     TAB                     ; with SHIFT: up and down
-        ASLA
-        LDAA #0
-        ROLA                    ; K_UP
-        ANDB #$40
-        LSRB
-        LSRB
-        LSRB
-        LSRB                    ; K_DOWN
-k_4     ABA
-        ORAA scan
-        STAA held
-        PULB
-        COMB
-        STAB scan
-        ANDA scan
-        ORAA hits
-        STAA hits
-        RTS
-keytab  FCB $FB,$02,K_UP,    $F7,$08,K_LEFT,  $F7,$10,K_RIGHT, $DF,$04,K_DOWN
-        FCB $BF,$02,K_GO,    $EF,$01,K_PAUSE, $EF,$02,K_QUIT,  $FB,$08,K_COLOR
-keyend
-
-; Column select B: rows 0-7 in A, rows 8-9 in shift, 1 = pressed. The ROM
-; scans from its interrupts, hence SEI; it leaves all columns selected.
-column  SEI
-        STAB KSC
-        NOP
-        NOP
-        NOP
-        NOP
-        LDAA KRTN07
-        LDAB KRTN89
-        CLR KSC
-        CLI
-        COMA
-        COMB
-        STAB shift
-        RTS
+        INCLUDE "keys.asm"
 
 ; -------------------------------------------------------------- tables
 speeds  FCB 165,185,200,215,230,240,250 ; ghosts, in 1/256 of Pac-Man's

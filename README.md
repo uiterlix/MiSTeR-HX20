@@ -48,9 +48,9 @@ unit's ROM sockets.
 4. Optional, recommended: create a battery RAM file (see [Battery RAM file](#battery-ram-file)).
 5. Start **HX20** from the *Computer* menu.
 6. Optional: copy `games/HX20/snake.wav` to `games/HX20/` for a game to try (see
-   [Sample game: Snake](#sample-game-snake)), and `games/HX20/tetris.wav` or
-   `games/HX20/tetris.img` for one that uses the external display (see [Tetris](#tetris)). There
-   is [Pac-Man](#pac-man) too: `games/HX20/pacman.wav` or `games/HX20/pacman.img`.
+   [Sample game: Snake](#sample-game-snake)). [Tetris](#tetris) and [Pac-Man](#pac-man) are
+   there too, on tapes (`tetris.wav`, `tetrisg.wav`, `pacman.wav`, `paclcd.wav`) and together on
+   the floppy disk `games.img`.
 
 ### ROMs
 
@@ -384,7 +384,7 @@ graphics version they are the same), then load it from tape or disk:
 | | Mount | Characters | Colour graphics |
 |---|---|---|---|
 | Tape | *Cassette (CAS1:)* | `tetris.wav`: `LOAD "CAS1:TETRIS",R` | `tetrisg.wav`: `LOAD "CAS1:TETRISG",R` |
-| Disk | `tetris.img` as *Floppy B:*, with a system disk in A: | `LOAD "B:TETRIS.BAS",R` | `LOAD "B:TETRISG.BAS",R` |
+| Disk | `games.img` as *Floppy B:*, with a system disk in A: | `LOAD "B:TETRIS.BAS",R` | `LOAD "B:TETRISG.BAS",R` |
 
 A tape takes about two minutes.
 
@@ -408,16 +408,19 @@ level 10. The program sends only what changes, about 5 to 7 ms per command on th
 a real HX-20 with a display controller should manage it too (not tried). Landing bricks, full rows,
 a new level and the end of the game have their sounds.
 
-The source is in `games/tetris/`; `games/tetris/make.py` builds the BASIC programs and the disk.
+The source is in `games/tetris/`; `games/make.py` builds the BASIC programs of all games and the
+disk `games.img`.
 
 ## Pac-Man
 
-PACMAN is for the [external display](#external-display) too, in colour graphics, and also written
-for this project. Set *External display* to *32x16* or *80x24* (the game is the same), then load it:
+There are two versions, both written for this project: PACMAN for the
+[external display](#external-display), in colour graphics, and [PACLCD](#pac-man-on-the-lcd) for the
+HX-20's own LCD. For PACMAN, set *External display* to *32x16* or *80x24* (the game is the same),
+then load it:
 
 | | Mount | |
 |---|---|---|
-| Disk | `pacman.img` as *Floppy B:*, with a system disk in A: | `LOAD "B:PACMAN.BAS",R` |
+| Disk | `games.img` as *Floppy B:*, with a system disk in A: | `LOAD "B:PACMAN.BAS",R` |
 | Tape | `pacman.wav` as *Cassette (CAS1:)* | `LOAD "CAS1:PACMAN",R` |
 
 The tape takes a little over three minutes.
@@ -437,15 +440,31 @@ power pill 50, and the ghosts 200, 400 and 800 while they flee. The red ghost fo
 second goes for the place he is heading to, and the third turns shy when it gets near. Every
 level is a little faster, and the ghosts flee for a shorter time.
 
-The figures move half a cell at a time. That is not a choice of style but the speed of the serial
-line: every line of dots takes 7 ms, so the game compares the old and the new picture in memory
-and sends only the runs of dots that differ, about 25 per turn.
+In PACMAN the figures move half a cell at a time. That is not a choice of style but the speed of
+the serial line: every line of dots takes 7 ms, so the game compares the old and the new picture
+in memory and sends only the runs of dots that differ, about 25 per turn.
 
 It needs an HX-20 with the 16 KB expansion, which the core has. The source is in `games/pacman/`:
-`maze.txt` is the maze, `maze.py` turns it into tables, `make.py` builds the BASIC program and the
-disk.
+`maze.txt` is the maze, and `maze.py` turns it into tables.
 
-Both games play their sounds in the background. `games/lib/sound.asm` gives them to the slave CPU,
+### Pac-Man on the LCD
+
+PACLCD needs no external display, and so also works in the [deck view](#deck-view). Load it from
+`games.img` with `LOAD "B:PACLCD.BAS",R`, or from the tape `paclcd.wav` with
+`LOAD "CAS1:PACLCD",R`. The keys and the rules are the same; there is no other colour set, and only Q
+quits.
+
+![PACLCD](screenshots/pacman-lcd.png)
+
+This one is fluid: 30 pictures a second, in which everything moves dot by dot. The LCD is connected
+to the CPU directly, and the program writes to its six controller chips itself instead of through
+the ROM, about 50 bytes per picture. The core's chips are ready at once; a real HX-20's need some
+time for every byte, and its LCD is slow to change, so it may look less crisp there (not tried).
+
+The source is in `games/pacman/lcd/`: `maze.txt` and `figures.txt` are the maze and the figures,
+`tables.py` turns them into tables.
+
+The games play their sounds in the background. `games/lib/sound.asm` gives them to the slave CPU,
 which plays a tone by itself, with its command `$31`: any pitch, and lengths in steps of 0.4 ms,
 where BASIC's `SOUND` has steps of 0.1 s.
 
@@ -513,8 +532,9 @@ branch) and archives the bitstream as `dist/HX20_<date>-<commit>.rbf`.
 | `releases/` | Prebuilt bitstreams |
 | `LICENSE` | GNU General Public License v3 |
 | `games/HX20/snake.wav` | Sample game on a cassette image |
-| `games/HX20/tetris.wav`, `tetrisg.wav`, `tetris.img` | TETRIS on cassette and on floppy disk |
-| `games/HX20/pacman.wav`, `pacman.img` | PACMAN on cassette and on floppy disk |
+| `games/HX20/tetris.wav`, `tetrisg.wav` | TETRIS on cassette |
+| `games/HX20/pacman.wav`, `paclcd.wav` | PACMAN and PACLCD on cassette |
+| `games/HX20/games.img` | These games together on a floppy disk |
 | `games/HX20/boot2.rom` | Deck view picture (photo of the author's HX-20) |
 | `docs/` | Screenshot for this README |
 | `Jenkinsfile` | CI build (Quartus in a Kubernetes pod) |
@@ -533,7 +553,8 @@ branch) and archives the bitstream as `dist/HX20_<date>-<commit>.rbf`.
 - Epson, *TF-20 Technical Manual*, and the schematics of its boards; data sheets of the
   µPD765A and µPD7201.
 - [hex20](https://github.com/kobolt/hex20), whose HD6301 emulator runs the ROM code in
-  `sim/display/` and the games in `games/tetris/test/` and `games/pacman/test/`.
+  `sim/display/` and the games in `games/tetris/test/`, `games/pacman/test/` and
+  `games/pacman/lcd/`.
 
 ## License
 

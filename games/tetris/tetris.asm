@@ -1,5 +1,5 @@
 ; TETRIS for the Epson HX-20 with its external display.
-; HD6301 machine code, called from BASIC (see make.py).
+; HD6301 machine code, called from BASIC (see ../make.py).
 ;
 ; Two programs come from this source: GFX = 0 is played with characters
 ; (drawn by text.asm), GFX = 1 with colour graphics (graphics.asm).

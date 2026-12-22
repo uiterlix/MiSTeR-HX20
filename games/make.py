@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+"""Builds the games: BASIC programs, as text, that carry the machine code, on
+the floppy disk image games.img, for drive B: of the TF-20.
+
+usage: make.py [OUTPUT DIRECTORY]
+
+TETRIS.BAS   tetris/tetris.asm, played with characters on the external display
+TETRISG.BAS  the same, with colour graphics
+PACMAN.BAS   pacman/pacman.asm, in colour graphics on the external display
+PACLCD.BAS   pacman/lcd/pacman.asm, on the HX-20's own LCD
+"""
+import os
+import sys
+
+here = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(here, "lib"))
+sys.dont_write_bytecode = True
+from program import basic, disk                                     # noqa: E402
+
+out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "HX20")
+os.makedirs(out, exist_ok=True)
+tetris = os.path.join(here, "tetris/tetris.asm")
+title = "TETRIS FOR THE HX-20 WITH ITS EXTERNAL DISPLAY"
+keys = ["K:LEFT   L:RIGHT", "Z:DOWN   SPACE:DROP", "P:PAUSE  Q:QUIT"]
+pac = ["K:LEFT   L:RIGHT", "Z:DOWN   SPACE:GO", "P:PAUSE  Q:QUIT"]
+disk(os.path.join(out, "games.img"), {
+    "TETRIS.BAS": basic(tetris, title, ["TETRIS     A:TURN"] + keys, "1,0", GFX=0),
+    "TETRISG.BAS": basic(tetris, title + ", COLOUR GRAPHICS", ["A:TURN   C:COLOURS"] + keys, "0,1", GFX=1),
+    "PACMAN.BAS": basic(os.path.join(here, "pacman/pacman.asm"), "PACMAN FOR THE HX-20 WITH ITS EXTERNAL DISPLAY",
+                        ["A:UP     C:COLOURS"] + pac, "0,1"),
+    "PACLCD.BAS": basic(os.path.join(here, "pacman/lcd/pacman.asm"), "PACMAN FOR THE LCD OF THE HX-20",
+                        ["PACMAN LOADS  A:UP"] + pac, None),
+})
