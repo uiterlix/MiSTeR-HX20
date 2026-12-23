@@ -13,26 +13,12 @@ import sys
 
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(here, ".."))
+sys.path.insert(0, os.path.join(here, "../../lib"))
 sys.dont_write_bytecode = True
 from maze import analyse, table                                     # noqa: E402
+from font import columns, fcb, fontdata                             # noqa: E402
 
 W, H, CELL = 15, 5, 6
-FONT = """
-.#. .#. ##. ##. #.# ### .## ### ### ### .#. ##. .## ##. ### ### .## #.# ### ..# #.# #.. #.# ##. .#. ##. .#. ##. .## ### #.# #.# #.# #.# #.# ###
-#.# ##. ..# ..# #.# #.. #.. ..# #.# #.# #.# #.# #.. #.# #.. #.. #.. #.# .#. ..# #.# #.. ### #.# #.# #.# #.# #.# #.. .#. #.# #.# #.# #.# #.# ..#
-#.# .#. .#. .#. ### ##. ### .#. ### ### ### ##. #.. #.# ##. ##. #.# ### .#. ..# ##. #.. ### #.# #.# ##. #.# ##. .#. .#. #.# #.# ### .#. .#. .#.
-#.# .#. #.. ..# ..# ..# #.# .#. #.# ..# #.# #.# #.. #.# #.. #.. #.# #.# .#. #.# #.# #.. #.# #.# #.# #.. ### #.# ..# .#. #.# #.# ### #.# .#. #..
-.#. ### ### ##. ..# ##. ### .#. ### ##. #.# ##. .## ##. ### #.. .## #.# ### .#. #.# ### #.# #.# .#. #.. .## #.# ##. .#. ### .#. #.# #.# .#. ###
-"""
-
-
-def columns(rows):
-    return [sum((r[x] == "#") << y for y, r in enumerate(rows)) for x in range(len(rows[0]))]
-
-
-def fcb(f, name, data, n):
-    for i in range(0, len(data), n):
-        f.write("%-7s FCB %s\n" % ("" if i else name, ",".join("$%02X" % b for b in data[i:i + n])))
 
 
 up, left, door, ex, home = analyse(os.path.join(here, "maze.txt"), W, H, 1)
@@ -59,7 +45,6 @@ for line in open(os.path.join(here, "figures.txt")).read().split("\n") + [""]:
         for i in range(len(block[0])):
             figs += columns([r[i] for r in block[1:]])
         block = []
-glyphs = [r.split() for r in FONT.strip().split("\n")]
 
 with open(os.path.join(here, "tables.asm"), "w") as f:
     f.write("; Made by tables.py from maze.txt and figures.txt.\n")
@@ -70,5 +55,5 @@ with open(os.path.join(here, "tables.asm"), "w") as f:
     for i, n in enumerate(names):
         f.write("F_%-7s EQU %d\n" % (n.upper(), i))
     fcb(f, "figs", figs, 5)
-    fcb(f, "font", [b for i in range(36) for b in columns([r[i] for r in glyphs])], 12)
+    fcb(f, "font", fontdata(), 12)
 print("%d figures" % len(names))

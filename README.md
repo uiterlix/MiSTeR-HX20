@@ -48,9 +48,9 @@ unit's ROM sockets.
 4. Optional, recommended: create a battery RAM file (see [Battery RAM file](#battery-ram-file)).
 5. Start **HX20** from the *Computer* menu.
 6. Optional: copy `games/HX20/snake.wav` to `games/HX20/` for a game to try (see
-   [Sample game: Snake](#sample-game-snake)). [Tetris](#tetris) and [Pac-Man](#pac-man) are
-   there too, on tapes (`tetris.wav`, `tetrisg.wav`, `pacman.wav`, `paclcd.wav`) and together on
-   the floppy disk `games.img`.
+   [Sample game: Snake](#sample-game-snake)). [Tetris](#tetris), [Pac-Man](#pac-man) and
+   [Rally](#rally) are there too, on tapes (`tetris.wav`, `tetrisg.wav`, `pacman.wav`,
+   `paclcd.wav`, `rally.wav`) and together on the floppy disk `games.img`.
 
 ### ROMs
 
@@ -482,6 +482,38 @@ The games play their sounds in the background. `games/lib/sound.asm` gives them 
 which plays a tone by itself, with its command `$31`: any pitch, and lengths in steps of 0.4 ms,
 where BASIC's `SOUND` has steps of 0.1 s.
 
+## Rally
+
+A race on the LCD: overtake enough cars before the finish, and before the fuel is gone. It needs
+no external display, but it does need the [RAM expansion](#ram-expansion). Load it from `games.img`
+with `LOAD "B:RALLY.BAS",R`, or from the tape `rally.wav` with `LOAD "CAS1:RALLY",R`.
+
+![RALLY](screenshots/rally.png)
+
+| Key | |
+|---|---|
+| A | Faster |
+| Z | Brake |
+| K, L or the cursor keys | Steer |
+| SPACE | Start |
+| P | Pause |
+| C | Engine sound off or on |
+| Q | Quit |
+
+The panel shows your place and the place to reach, the speed, the fuel (F) and the metres to the
+finish of the stage. Each stage starts at place 40 and is longer than the one before, with more and
+faster traffic that changes lanes more often, up to the ninth.
+
+The fuel is limited: a full tank does not last a whole stage, and it is not filled up in between.
+Drive over the hearts on the road, each gives a quarter of a tank. In later stages they are further
+apart. Bends push the car outwards. Beside the road it slows down, and hitting another car, or a
+post at speed, costs time and so fuel. Whoever drives slowly is overtaken.
+
+The road is drawn anew 20 times a second, each time from the car to the horizon, with a bend as a
+parabola. The program then compares the picture with what the LCD shows and sends only the bytes
+that differ, about 130 of the 360. It has been played on a real HX-20 too. The source is in `games/rally/`; `test/run.sh` there lets
+several simulated drivers play it.
+
 ## Other OSD entries
 
 | Entry | Function |
@@ -541,8 +573,8 @@ branch) and archives the bitstream as `dist/HX20_<date>-<commit>.rbf`.
 | `tools/make_disk.py` | Makes and lists TF-20 disk images |
 | `tools/as6301.py` | HD6301 assembler, for the games |
 | `sim/tf20/` | Test of the floppy unit with its original software (Verilator) |
-| `games/tetris/`, `games/pacman/` | Sources of the games, each with a test that plays it |
-| `games/lib/` | What the games share: sound, and machine code as a BASIC program |
+| `games/tetris/`, `games/pacman/`, `games/rally/` | Sources of the games, each with a test that plays it |
+| `games/lib/` | What the games share: sound, the LCD, letters, and machine code as a BASIC program |
 | `sim/lcd/` | Test of the LCD in the plain screen (Verilator) |
 | `sim/display/` | Test of the external display against the ROM's LCD driver (Verilator) |
 | `releases/` | Prebuilt bitstreams |
@@ -550,6 +582,7 @@ branch) and archives the bitstream as `dist/HX20_<date>-<commit>.rbf`.
 | `games/HX20/snake.wav` | Sample game on a cassette image |
 | `games/HX20/tetris.wav`, `tetrisg.wav` | TETRIS on cassette |
 | `games/HX20/pacman.wav`, `paclcd.wav` | PACMAN and PACLCD on cassette |
+| `games/HX20/rally.wav` | RALLY on cassette |
 | `games/HX20/games.img` | These games together on a floppy disk |
 | `games/HX20/boot2.rom` | Deck view picture (photo of the author's HX-20) |
 | `docs/` | Screenshot for this README |
