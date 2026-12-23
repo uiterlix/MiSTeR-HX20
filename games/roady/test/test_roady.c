@@ -15,7 +15,7 @@ int main(int argc, char **argv) {
         a_dist = S("dist"), a_oth = S("others"), a_way = S("way"), a_width = S("width"), a_skid = S("skidt"), a_silent = S("silent"), a_msg = S("msg"), a_moved = S("moved");
     const char *names[9] = { "loop", "play", "drive", "traffic", "newcols", "background", "figs", "show", "panel" }; int marks[9]; for (int i = 0; i < 9; i++) marks[i] = S(names[i]);
     unsigned long long part[10] = {0}, t0 = 0, sum = 0, longest = 0, s0 = 0, last = 0, seedt = seed * 977; int cur = 0, n = 0, seen = 1, late = 0, most = 0, racing = 0, engine = 0, notes0 = 0;
-    int state = 0, stage = 0, crashes = 0, wall = 0, truck = 0, stages[100] = {0}, tries[100] = {0}, starts = 0, pf = 65535, ps = 0, taken = 0, hearts = 0, bumps = 0, slips = 0, hit[6] = {0}, kind[6] = {0}, lowfuel = 65535, top = 0, count[6] = {0};
+    int ppy = 0, pdy = 9999, pskid = 0, steered = 0, presses = 0, state = 0, stage = 0, crashes = 0, wall = 0, truck = 0, stages[100] = {0}, tries[100] = {0}, starts = 0, pf = 65535, ps = 0, taken = 0, hearts = 0, bumps = 0, slips = 0, hit[6] = {0}, kind[6] = {0}, lowfuel = 65535, top = 0, count[6] = {0};
     cpu.sp = 0x04A0; cpu.pc = 0xA40; mem.ram[cpu.sp--] = 0; mem.ram[cpu.sp--] = 0x20; mem.ram[0x26] = mem.ram[0x4F] = 0x98; memset(lcd, 0x55, sizeof lcd); t = seedt;
     while (cpu.pc != 0x2000 || cpu.sp < 0x04A0) {
         int pc = cpu.pc; if (t > 1ull << 42) { puts("stuck"); return 2; }
@@ -30,6 +30,10 @@ int main(int argc, char **argv) {
             for (int x = 0; x < 90; x++) for (int k = 0; k < 2; k++) { int r = EDGE(x) + k * (wd + 1), under = x >= 8 && x < 20; for (int i = 0; i < 6; i++) if (mem.ram[a_oth + 8 * i + 6]) { int l = mem.ram[a_oth + 8 * i] - 32; if (x >= l && x < l + 20) under = 1; } if (under) continue;   /* a figure may cover it */
                 CHECK(EDGE(x) + wd + 1 < 32, "road out of the picture"); if (!mem.ram[a_msg] || r / 8) CHECK(byteat(r / 8, x) >> (r & 7) & 1, "picture %d: no edge at %d, %d", n, x, r); }
             CHECK(st < 6 && y <= 25 && sp <= 1536 && wd >= 20 && wd <= 24, "state %d y %d speed %d width %d", st, y, sp, wd); CHECK(mem.ram[a_moved] <= 7, "moved %d", mem.ram[a_moved]);
+            /* steering: half a dot at first, 1/8 more in each picture, 1 5/8 at most */
+            int dy = w(a_py) - ppy, skid = mem.ram[a_skid];
+            if (st == 1 && state == 1 && !pskid) { int m = abs(dy), more = pdy && (dy > 0) == (pdy > 0) ? abs(pdy) + 0x20 : 0x80; if (more > 0x1A0) more = 0x1A0; if (dy) { CHECK(pdy == 9999 ? m <= 0x1A0 : m == more, "steers %d after %d", dy, pdy); steered++; if (m == 0x80) presses++; } pdy = dy; } else pdy = 9999;
+            ppy = w(a_py); pskid = skid;
             if (n == 1) CHECK(!w(a_best) && !mem.ram[a_silent] && st == 0, "start");
             if (sc > top) top = sc; CHECK(w(a_best) <= top, "best %d of %d", w(a_best), top);
             int inside = 1; for (int x = 10; x <= 18; x += 8) if (y <= EDGE(x) || y + 6 > EDGE(x) + wd) inside = 0;
@@ -68,7 +72,7 @@ int main(int argc, char **argv) {
         }
         int c = step(); t += c; part[cur] += c;
     }
-    for (int i = 0; i < 64; i++) CHECK(mem.ram[memend + i] == 0xA5, "memory after the program changed"); CHECK(cpu.sp == 0x04A0, "stack %04X", cpu.sp); CHECK(engine * 20.0 / racing > 4, "no engine sound");
+    for (int i = 0; i < 64; i++) CHECK(mem.ram[memend + i] == 0xA5, "memory after the program changed"); CHECK(cpu.sp == 0x04A0, "stack %04X", cpu.sp); CHECK(engine * 20.0 / racing > 4, "no engine sound"); CHECK(presses > 20 && steered > 3 * presses / 2, "steered %d, %d presses", steered, presses);
     printf("%s seed %d: %d pictures of %.1f ms on average, %.1f at most, one every %.1f ms, %d late; %.0f bytes to the LCD, %d at most\n   %d games, best %d, %d crashes (%d edge, %d truck), %d bumps, %d slips, %d of %d hearts; cars %d trucks %d weavers %d; stages done:",
            fails ? "FAILED" : "PASSED", seed, n, sum / 614.4 / n, longest / 614.4, (t - seedt) / 614.4 / n, late, (double)sent / n, most, starts, w(a_best), crashes, wall, truck, bumps, slips, taken, hearts, count[1], count[2], count[3]);
     for (int i = 1; i <= 99; i++) if (tries[i]) printf(" %d:%d/%d", i, stages[i], tries[i]);

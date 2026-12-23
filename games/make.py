@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Builds the games: BASIC programs, as text, that carry the machine code, on
 the floppy disk image games.img, for drive B: of the TF-20, and the tapes
-paclcd.wav, rally.wav and roady.wav. The other tapes were recorded on the core.
+paclcd.wav, rally.wav, roady.wav, nova.wav, kmare.wav and skoot.wav. The other tapes
+were recorded on the core.
 
 usage: make.py [OUTPUT DIRECTORY]
 
@@ -11,6 +12,9 @@ PACMAN.BAS   pacman/pacman.asm, in colour graphics on the external display
 PACLCD.BAS   pacman/lcd/pacman.asm, on the HX-20's own LCD
 RALLY.BAS    rally/rally.asm, the same
 ROADY.BAS    roady/roady.asm, the same
+NOVA.BAS     nova/nova.asm, the same
+KMARE.BAS    kmare/kmare.asm, the same
+SKOOT.BAS    skoot/skoot.asm, the same
 """
 import os
 import sys
@@ -34,6 +38,12 @@ rally = basic(os.path.join(here, "rally/rally.asm"), "RALLY FOR THE LCD OF THE H
               ["RALLY     C:ENGINE", "A:FASTER  Z:BRAKE", "K:LEFT    L:RIGHT", "P:PAUSE   Q:QUIT"], None)
 roady = basic(os.path.join(here, "roady/roady.asm"), "ROADY FOR THE LCD OF THE HX-20",
               ["ROADY     C:ENGINE", "A:UP      Z:DOWN", "L:FASTER  K:BRAKE", "P:PAUSE   Q:QUIT"], None)
+nova = basic(os.path.join(here, "nova/nova.asm"), "NOVA FOR THE LCD OF THE HX-20",
+             ["NOVA A:UP   Z:DOWN", "K:LEFT      L:RIGHT", "SPACE:FIRE  C:EXTRA", "P:PAUSE     Q:QUIT"], None, packed=True)
+kmare = basic(os.path.join(here, "kmare/kmare.asm"), "KMARE FOR THE LCD OF THE HX-20",
+              ["KMARE A:UP  Z:DOWN", "K:LEFT      L:RIGHT", "SPACE:SHOOT", "P:PAUSE     Q:QUIT"], None, packed=True)
+skoot = basic(os.path.join(here, "skoot/skoot.asm"), "SKOOT FOR THE LCD OF THE HX-20",
+              ["SKOOT A:UP  Z:DOWN", "K:LEFT      L:RIGHT", "SPACE:BREAK A BLOCK", "P:PAUSE C:DIE Q:END"], None, packed=True)
 disk(os.path.join(out, "games.img"), {
     "TETRIS.BAS": basic(tetris, title, ["TETRIS     A:TURN"] + keys, "1,0", GFX=0),
     "TETRISG.BAS": basic(tetris, title + ", COLOUR GRAPHICS", ["A:TURN   C:COLOURS"] + keys, "0,1", GFX=1),
@@ -42,7 +52,10 @@ disk(os.path.join(out, "games.img"), {
     "PACLCD.BAS": paclcd,
     "RALLY.BAS": rally,
     "ROADY.BAS": roady,
+    "NOVA.BAS": nova,
+    "KMARE.BAS": kmare,
+    "SKOOT.BAS": skoot,
 })
-for name, text in ("PACLCD", paclcd), ("RALLY", rally), ("ROADY", roady):
+for name, text in ("PACLCD", paclcd), ("RALLY", rally), ("ROADY", roady), ("NOVA", nova), ("KMARE", kmare), ("SKOOT", skoot):
     with open(os.path.join(out, name.lower() + ".wav"), "wb") as f:
         f.write(make_tape.wav(make_tape.segments(name, make_tape.program(text))))

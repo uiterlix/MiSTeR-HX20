@@ -27,7 +27,11 @@ COPYLEN EQU 5*VIEW/2+1  ; the instructions to copy a row of bytes
 AHEAD   EQU 112         ; columns made ahead of way
 TOP     EQU 6*256       ; highest speed: dots per picture
 GAIN    EQU 16          ; faster, per picture
-STEER   EQU $01C0       ; dots up or down per picture
+STEER   EQU $0080       ; dots up or down in the first picture of a key,
+STEERUP EQU $0020       ; so much more in each one after it
+STEERMX EQU $01A0       ; up to this: the road itself can go 1.5
+BUMP    EQU $00E0       ; dots per picture when skidding: against a car
+SLIP    EQU $0100       ; and on oil
 MYX     EQU 8           ; our car's left side; it is 12 long and 7 high
 PX      EQU 97          ; the panel
 
@@ -85,6 +89,8 @@ speed   RMB 2
 py      RMB 2           ; our car's top row of dots, 8.8
 skidt   RMB 1           ; it skids for so many pictures, in this direction
 skidv   RMB 2
+turn    RMB 1           ; the key that steers, and how fast it does by now
+turnv   RMB 2
 moved   RMB 1           ; dots gone in this picture
 inp     RMB 1           ; the keys that drive
 force   RMB 2
@@ -187,39 +193,7 @@ st_2    CLR xs
         STD turnt
         BRA loop
 
-; The instructions that copy a part of ring to buf: for each row of bytes
-; LDD 0,X; STD buf+2; LDD 2,X; STD buf+4 and so on, and RTS.
-makecopy LDD #buf+2
-        STD dest
-        LDX #copy
-        LDAA #4
-        STAA cntr
-mk_1    CLR cnt
-mk_2    LDAA #$EC               ; LDD cnt,X
-        LDAB cnt
-        STD 0,X
-        LDAA #$FD               ; STD dest
-        STAA 2,X
-        LDD dest
-        STD 3,X
-        ADDD #2
-        STD dest
-        LDAB #5
-        ABX
-        LDAB cnt
-        ADDB #2
-        STAB cnt
-        CMPB #VIEW
-        BNE mk_2
-        LDAA #$39               ; RTS
-        STAA 0,X
-        INX
-        LDD dest
-        ADDD #STRIDE-VIEW
-        STD dest
-        DEC cntr
-        BNE mk_1
-        RTS
+        INCLUDE "../lib/copy.asm"
 
 ; ------------------------------------------------------------ the pictures
 loop    INC frames
@@ -563,6 +537,7 @@ ss_2    STX roadp
         STAA newcol
         JSR newcols
 middle  CLR skidt
+        CLR turn
         LDAB #MYX+6
         JSR edgeat
         LDAB width
@@ -749,20 +724,39 @@ dr_4    STD speed
         BCC dr_5
         LDD #0
 dr_5    STD dist
-        LDD speed               ; steer, if it moves
-        SUBD #$0040
-        BCS dr_8
-        LDAA inp
+        LDD speed               ; steer, if it moves: gently at first, so
+        SUBD #$0040             ; that a short press is a small step
+        BCC dr_5a
+        CLR turn
+        BRA dr_8
+dr_5a   LDAA inp
+        ANDA #K_UP+K_DOWN
+        BEQ dr_5b
+        CMPA #K_UP+K_DOWN
+        BNE dr_5c
+dr_5b   CLR turn
+        BRA dr_7
+dr_5c   CMPA turn
+        BEQ dr_5d
+        STAA turn
+        LDD #STEER
+        BRA dr_5f
+dr_5d   LDD turnv
+        ADDD #STEERUP
+        SUBD #STEERMX
+        BCS dr_5e
+        LDD #0
+dr_5e   ADDD #STEERMX
+dr_5f   STD turnv
+        LDAA turn
         BITA #K_UP
         BEQ dr_6
         LDD py
-        SUBD #STEER
+        SUBD turnv
         STD py
-dr_6    LDAA inp
-        BITA #K_DOWN
-        BEQ dr_7
-        LDD py
-        ADDD #STEER
+        BRA dr_7
+dr_6    LDD py
+        ADDD turnv
         STD py
 dr_7    LDAA skidt              ; skidding
         BEQ dr_8
@@ -902,7 +896,7 @@ to_1    INC HIT,X
         BCC to_1a
         CLRA
 to_1a   STAA OAIM,X
-        LDD #$0140
+        LDD #BUMP
         BRA to_3
 to_2    LDAA width
         SUBA #7
@@ -912,7 +906,7 @@ to_2    LDAA width
         BCC to_2a
         TAB
 to_2a   STAB OAIM,X
-        LDD #-$0140
+        LDD #-BUMP
 to_3    STD skidv
         LDAA #8
         STAA skidt
@@ -942,9 +936,9 @@ to_oil  JSR random
         STAA skidt
         TSTB
         BMI to_6
-        LDD #$0160
+        LDD #SLIP
         BRA to_7
-to_6    LDD #-$0160
+to_6    LDD #-SLIP
 to_7    STD skidv
         PSHX
         LDX #s_skid
@@ -1090,61 +1084,7 @@ figure  LDX #figures
         INCLUDE "../lib/sprite.asm"
 
 ; ------------------------------------------------------------- messages
-; The line at X, 22 characters, at the top of the view.
-message STX sprp
-        LDX #line
-        STX bufp
-        LDAB #2
-        STAB msg
-        LDAB #22
-me_1    LDX sprp
-        LDAA 0,X
-        INX
-        STX sprp
-        LDX bufp
-        STAA 0,X
-        INX
-        STX bufp
-        DECB
-        BNE me_1
-        RTS
-
-; D as 5, 4, 3 or 2 digits at X.
-dec5    STX dest
-        LDX #powers
-        BRA de_1
-dec4    STX dest
-        LDX #powers+2
-        BRA de_1
-dec3    STX dest
-        LDX #powers+4
-        BRA de_1
-dec2    STX dest
-        LDX #powers+6
-de_1    STX powp
-        CLR cnt
-de_2    SUBD 0,X
-        BCS de_3
-        INC cnt
-        BRA de_2
-de_3    ADDD 0,X
-        PSHB
-        PSHA
-        LDAA cnt
-        ADDA #'0'
-        LDX dest
-        STAA 0,X
-        INX
-        STX dest
-        PULA
-        PULB
-        LDX powp
-        INX
-        INX
-        CPX #powers+10
-        BNE de_1
-        RTS
-powers  FDB 10000,1000,100,10,1
+        INCLUDE "../lib/message.asm"
 
         INCLUDE "../lib/text.asm"
 ;            0123456789012345678901

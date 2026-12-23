@@ -49,8 +49,10 @@ unit's ROM sockets.
 5. Start **HX20** from the *Computer* menu.
 6. Optional: copy `games/HX20/snake.wav` to `games/HX20/` for a game to try (see
    [Sample game: Snake](#sample-game-snake)). [Tetris](#tetris), [Pac-Man](#pac-man),
-   [Rally](#rally) and [Roady](#roady) are there too, on tapes (`tetris.wav`, `tetrisg.wav`,
-   `pacman.wav`, `paclcd.wav`, `rally.wav`, `roady.wav`) and together on the floppy disk `games.img`.
+   [Rally](#rally), [Roady](#roady), [Nova](#nova), [Kmare](#kmare) and [Skoot](#skoot) are there too, on tapes (`tetris.wav`, `tetrisg.wav`,
+   `pacman.wav`, `paclcd.wav`, `rally.wav`, `roady.wav`, `nova.wav`, `kmare.wav`, `skoot.wav`) and together on the floppy disk `games.img`.
+   Load one at a time: `LOGIN` keeps several BASIC programs in memory, but there is room for one or two
+   of these games. `OM Error` means that it is full; `NEW` in the other program areas makes room.
 
 ### ROMs
 
@@ -536,6 +538,8 @@ down. Reach the end of each stage before the fuel is gone. Like RALLY it needs t
 The panel shows the score, the speed, the fuel (F) and the metres to the end of the stage. Each
 car overtaken gives 20 points, a heart 50 and a quarter of a tank, and a stage 500.
 
+A short press on A or Z is a small step; the car goes up or down faster while the key is held.
+
 - Touching a **car** makes both swerve: steer against it before the car reaches the edge. The
   striped ones change lanes.
 - **Oil**, from the second stage on, makes the car skid too, up or down.
@@ -548,6 +552,117 @@ It runs at 20 pictures a second, and moves the road by up to six dots in each. T
 once, column by column, as it comes into view, and copied to the right place for every picture, by
 instructions that the program writes for itself at the start. The source is in `games/roady/`;
 `test/run.sh` there lets several simulated drivers play it.
+
+## Nova
+
+A space ship over a world that moves from right to left. Like RALLY it needs the
+[RAM expansion](#ram-expansion), and no external display. Load it from `games.img` with
+`LOAD "B:NOVA.BAS",R`, or from the tape `nova.wav` with `LOAD "CAS1:NOVA",R`.
+
+![NOVA](screenshots/nova.png)
+
+| Key | |
+|---|---|
+| A, Z | Up, down |
+| K, L | Left, right |
+| SPACE | Start; fire, as long as it is held |
+| C | Take the marked extra |
+| P | Pause |
+| Q | Quit |
+
+The panel shows the score, the stage, the extras and the ships left. A capsule, which the square
+ships and a complete formation of four round ones leave behind, moves the mark to the next extra:
+
+| | |
+|---|---|
+| S | Speed, up to three times |
+| M | Missiles, which follow the ground |
+| L | Laser instead of shots; it goes through what it hits |
+| O | Option: a second ship's guns, following yours; up to two |
+| B | Barrier, for three hits |
+
+An extra that cannot be had again is not shown. A new ship starts without any. There is another
+ship for every 3000 points.
+
+Stages have hills, a cave or a cave of blocks, in turn, and get harder up to the tenth. At the end
+of each waits a big ship, which can only be hit through the opening in the middle.
+
+It runs at 20 pictures a second. The source is in `games/nova/`; `test/run.sh` there lets several
+simulated pilots play it.
+
+## Kmare
+
+A knight walks from left to right through forest, rocks and ruins, and over the bridges of rivers.
+Like RALLY it needs the [RAM expansion](#ram-expansion), and no external display. Load it from
+`games.img` with `LOAD "B:KMARE.BAS",R`, or from the tape `kmare.wav` with `LOAD "CAS1:KMARE",R`.
+
+![KMARE](screenshots/kmare.png)
+
+| Key | |
+|---|---|
+| A, Z | Up, down |
+| K, L | Back, forward |
+| SPACE | Start; shoot, as long as it is held |
+| P | Pause |
+| Q | Quit |
+
+The world moves on by itself. Trees, walls, water and closed blocks do not hurt the knight, but they
+push him along, and at the left edge he is lost. Monsters and their bullets do hurt.
+
+An orb becomes another one with every arrow that hits it: a better weapon (an arrow in a circle; two
+arrows, then fire, then double fire), a shield that stops five bullets, or boots to walk faster. The
+panel shows the weapon after `W`, the shield after `S`, and `B` for the boots. A new knight has lost
+the shield, the boots and one step of the weapon.
+
+A block with a question mark opens after some arrows. In it is a coin, a clock that makes the monsters
+stand still for a while, a star that blows them all up, or a crown: another knight. There is also
+another one for every 5000 points.
+
+At the end of each stage waits a beast, one of three in turn. The stages get harder up to the tenth.
+
+It runs at 20 pictures a second. The source is in `games/kmare/`; `test/run.sh` there lets several
+simulated players play it.
+
+## Skoot
+
+A puzzle with robots, after the rules of Skooter for the MSX, with boards and drawings of its own:
+collect the four pieces of fruit on each of 16 sheets. Like RALLY it needs the
+[RAM expansion](#ram-expansion), and no external display. Load it from `games.img` with
+`LOAD "B:SKOOT.BAS",R`, or from the tape `skoot.wav` with `LOAD "CAS1:SKOOT",R`.
+
+![SKOOT](screenshots/skoot.png)
+
+| Key | |
+|---|---|
+| A, Z | Up, down |
+| K, L | Left, right |
+| SPACE | Start; break the block in front |
+| P | Pause; A and Z then show the rest of the sheet |
+| C | Give up: lose a life and start the sheet again |
+| Q | Quit |
+
+The LCD shows four of the eleven rows and follows the player. The map at the right shows the whole
+sheet: the player flashes, the squares are the fruit, the slanted dots the robots, and the line at the
+edge is the part in view.
+
+| Block | Push | Break |
+|---|---|---|
+| Square with a dot | yes | yes |
+| Square with an arrow; it moves by itself | yes | yes |
+| Bricks | no | yes |
+| Ring | yes | no |
+| Dark square | no | no |
+
+Small arrows on the floor carry the player and blocks along. Robots do not step on them.
+
+The robots stand still for three seconds, wander about for three more, and then come for the player,
+who is twice as fast. Some blocks have a heart in them that flies away when the block is pushed or
+broken. Whoever catches it can eat robots for twelve seconds. Boxing a robot in also gives points, and
+each next piece of fruit on a sheet is worth more. There is another life after every four sheets.
+
+It runs at 25 pictures a second. The source is in `games/skoot/`; `test/run.sh` there looks for a way
+through every board, plays them all like that, and lets several simulated players try it with the
+robots.
 
 ## Other OSD entries
 
@@ -608,7 +723,7 @@ branch) and archives the bitstream as `dist/HX20_<date>-<commit>.rbf`.
 | `tools/make_disk.py` | Makes and lists TF-20 disk images |
 | `tools/as6301.py` | HD6301 assembler, for the games |
 | `sim/tf20/` | Test of the floppy unit with its original software (Verilator) |
-| `games/tetris/`, `games/pacman/`, `games/rally/`, `games/roady/` | Sources of the games, each with a test that plays it |
+| `games/tetris/`, `games/pacman/`, `games/rally/`, `games/roady/`, `games/nova/`, `games/kmare/`, `games/skoot/` | Sources of the games, each with a test that plays it |
 | `games/lib/` | What the games share: sound, the LCD, figures, letters, and machine code as a BASIC program |
 | `sim/lcd/` | Test of the LCD in the plain screen (Verilator) |
 | `sim/display/` | Test of the external display against the ROM's LCD driver (Verilator) |
@@ -617,7 +732,7 @@ branch) and archives the bitstream as `dist/HX20_<date>-<commit>.rbf`.
 | `games/HX20/snake.wav` | Sample game on a cassette image |
 | `games/HX20/tetris.wav`, `tetrisg.wav` | TETRIS on cassette |
 | `games/HX20/pacman.wav`, `paclcd.wav` | PACMAN and PACLCD on cassette |
-| `games/HX20/rally.wav`, `roady.wav` | RALLY and ROADY on cassette |
+| `games/HX20/rally.wav`, `roady.wav`, `nova.wav`, `kmare.wav`, `skoot.wav` | RALLY, ROADY, NOVA, KMARE and SKOOT on cassette |
 | `games/HX20/games.img` | These games together on a floppy disk |
 | `games/HX20/boot2.rom` | Deck view picture (photo of the author's HX-20) |
 | `docs/` | Screenshot for this README |

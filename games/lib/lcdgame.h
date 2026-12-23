@@ -1,4 +1,4 @@
-/* For the tests of RALLY and ROADY: the HX-20's CPU (hex20's core) with a
+/* For the tests of the LCD games from RALLY on: the HX-20's CPU (hex20's core) with a
  * simulated LCD, keyboard, slave CPU and clock. BUSY, if set, is how long the LCD
  * is busy after each byte, in cycles. */
 static hd6301_t cpu; static mem_t mem; static unsigned long long t; static unsigned held;   /* keys down, bits of K_ */
@@ -11,10 +11,10 @@ static void lcdbyte(uint8_t v) {
 }
 static int byteat(int p, int x) { return lcd[p / 2 * 3 + x / 40][(p & 1 ? 64 : 0) + x % 40]; }
 uint8_t mem_read(mem_t *m, uint16_t a) {
-    static const unsigned char kc[7] = { 2, 3, 5, 3, 6, 4, 4 }, kr[7] = { 1, 3, 2, 4, 1, 0, 1 };
+    static const unsigned char kc[8] = { 2, 3, 5, 3, 6, 4, 4, 2 }, kr[8] = { 1, 3, 2, 4, 1, 0, 1, 3 };
     if (a == 0x09) return t >> 8; if (a == 0x0A) return t;
     if (a == 0x2A || a == 0x2B) { CHECK(t >= ready, "LCD clock while busy"); if (++clocks == 8) ready = t + busyfor; return 0; }
-    if (a == 0x22 || a == 0x28) { int v = 0xFF; if (a == 0x22) for (int i = 0; i < 7; i++) if (held >> i & 1 && !(m->ram[0x20] >> kc[i] & 1)) v &= ~(1 << kr[i]); if (a == 0x28 && t < ready) v &= 127; return v; }
+    if (a == 0x22 || a == 0x28) { int v = 0xFF; if (a == 0x22) for (int i = 0; i < 8; i++) if (held >> i & 1 && !(m->ram[0x20] >> kc[i] & 1)) v &= ~(1 << kr[i]); if (a == 0x28 && t < ready) v &= 127; return v; }
     return m->ram[a];
 }
 void mem_write(mem_t *m, uint16_t a, uint8_t v) { if (a == 0x26) CHECK(t >= ready && clocks == 8, "LCD chip changed while busy"); m->ram[a] = v; if (a == 0x2A) lcdbyte(v); }
