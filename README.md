@@ -48,9 +48,9 @@ unit's ROM sockets.
 4. Optional, recommended: create a battery RAM file (see [Battery RAM file](#battery-ram-file)).
 5. Start **HX20** from the *Computer* menu.
 6. Optional: copy `games/HX20/snake.wav` to `games/HX20/` for a game to try (see
-   [Sample game: Snake](#sample-game-snake)). [Tetris](#tetris), [Pac-Man](#pac-man) and
-   [Rally](#rally) are there too, on tapes (`tetris.wav`, `tetrisg.wav`, `pacman.wav`,
-   `paclcd.wav`, `rally.wav`) and together on the floppy disk `games.img`.
+   [Sample game: Snake](#sample-game-snake)). [Tetris](#tetris), [Pac-Man](#pac-man),
+   [Rally](#rally) and [Roady](#roady) are there too, on tapes (`tetris.wav`, `tetrisg.wav`,
+   `pacman.wav`, `paclcd.wav`, `rally.wav`, `roady.wav`) and together on the floppy disk `games.img`.
 
 ### ROMs
 
@@ -514,6 +514,41 @@ parabola. The program then compares the picture with what the LCD shows and send
 that differ, about 130 of the 360. It has been played on a real HX-20 too. The source is in `games/rally/`; `test/run.sh` there lets
 several simulated drivers play it.
 
+## Roady
+
+A road seen from above, on its side: it moves from right to left over the LCD, and shifts up and
+down. Reach the end of each stage before the fuel is gone. Like RALLY it needs the
+[RAM expansion](#ram-expansion), and no external display. Load it from `games.img` with
+`LOAD "B:ROADY.BAS",R`, or from the tape `roady.wav` with `LOAD "CAS1:ROADY",R`.
+
+![ROADY](screenshots/roady.png)
+
+| Key | |
+|---|---|
+| A, Z | Up, down |
+| L, K | Faster, brake |
+| Cursor keys | The same (up and down with SHIFT) |
+| SPACE | Start |
+| P | Pause |
+| C | Engine sound off or on |
+| Q | Quit |
+
+The panel shows the score, the speed, the fuel (F) and the metres to the end of the stage. Each
+car overtaken gives 20 points, a heart 50 and a quarter of a tank, and a stage 500.
+
+- Touching a **car** makes both swerve: steer against it before the car reaches the edge. The
+  striped ones change lanes.
+- **Oil**, from the second stage on, makes the car skid too, up or down.
+- The **edge** of the road and the long **trucks** cost the car, and so time and fuel.
+
+Up to the tenth stage the road gets narrower and bends more sharply, with more trucks and oil and
+fewer hearts.
+
+It runs at 20 pictures a second, and moves the road by up to six dots in each. The road is made
+once, column by column, as it comes into view, and copied to the right place for every picture, by
+instructions that the program writes for itself at the start. The source is in `games/roady/`;
+`test/run.sh` there lets several simulated drivers play it.
+
 ## Other OSD entries
 
 | Entry | Function |
@@ -573,8 +608,8 @@ branch) and archives the bitstream as `dist/HX20_<date>-<commit>.rbf`.
 | `tools/make_disk.py` | Makes and lists TF-20 disk images |
 | `tools/as6301.py` | HD6301 assembler, for the games |
 | `sim/tf20/` | Test of the floppy unit with its original software (Verilator) |
-| `games/tetris/`, `games/pacman/`, `games/rally/` | Sources of the games, each with a test that plays it |
-| `games/lib/` | What the games share: sound, the LCD, letters, and machine code as a BASIC program |
+| `games/tetris/`, `games/pacman/`, `games/rally/`, `games/roady/` | Sources of the games, each with a test that plays it |
+| `games/lib/` | What the games share: sound, the LCD, figures, letters, and machine code as a BASIC program |
 | `sim/lcd/` | Test of the LCD in the plain screen (Verilator) |
 | `sim/display/` | Test of the external display against the ROM's LCD driver (Verilator) |
 | `releases/` | Prebuilt bitstreams |
@@ -582,7 +617,7 @@ branch) and archives the bitstream as `dist/HX20_<date>-<commit>.rbf`.
 | `games/HX20/snake.wav` | Sample game on a cassette image |
 | `games/HX20/tetris.wav`, `tetrisg.wav` | TETRIS on cassette |
 | `games/HX20/pacman.wav`, `paclcd.wav` | PACMAN and PACLCD on cassette |
-| `games/HX20/rally.wav` | RALLY on cassette |
+| `games/HX20/rally.wav`, `roady.wav` | RALLY and ROADY on cassette |
 | `games/HX20/games.img` | These games together on a floppy disk |
 | `games/HX20/boot2.rom` | Deck view picture (photo of the author's HX-20) |
 | `docs/` | Screenshot for this README |

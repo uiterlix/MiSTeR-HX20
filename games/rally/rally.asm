@@ -26,6 +26,7 @@ PERIOD  EQU 120         ; for a picture, in 0.417 ms: 50 ms
 VIEW    EQU 90          ; columns of the road
 LCD     EQU 100         ; from a byte to the same as the LCD has it
 STRIDE  EQU 200         ; to the next row of bytes
+SPRITES EQU buf+STRIDE+2 ; where the figures' rows of dots are counted from
 MIDDLE  EQU 45+64       ; the middle of the view; places are 64 too high
 TOP     EQU 6*256       ; highest speed: distance per picture
 SHOULD  EQU 38          ; more than this from the middle is beside the road
@@ -802,61 +803,7 @@ dc_4    LDAB cnt
         STAA height             ; its width, really
         LDAA cnt
         SUBA 4,X                ; its top row of dots
-        TAB
-        LDX 0,X
-        STX sprp
-        ANDB #7
-        LDX #bits
-        ABX
-        LDAB 0,X
-        STAB shmul
-        LSRA
-        LSRA
-        LSRA
-        LDAB #STRIDE
-        MUL
-        ADDD #buf+STRIDE+2
-        STD bufp
-dc_col  LDAB postx
-        CMPB #VIEW
-        BCC dc_next
-        LDX sprp
-        LDD 0,X                 ; figure, and all that it covers
-        STAB solid
-        LDAB shmul
-        MUL
-        STD figw
-        LDAA solid
-        LDAB shmul
-        MUL
-        COMA
-        COMB
-        STD maskw
-        LDX bufp
-        LDAB postx
-        ABX
-        LDAA 0,X
-        ANDA maskw+1
-        ORAA figw+1
-        STAA 0,X
-        LDAA maskw
-        INCA
-        BEQ dc_next
-        LDAB #STRIDE
-        ABX
-        DECA
-        ANDA 0,X
-        ORAA figw
-        STAA 0,X
-dc_next INC postx
-        LDX sprp
-        INX
-        INX
-        STX sprp
-        DEC height
-        BNE dc_col
-        RTS
-bits    FCB 1,2,4,8,16,32,64,128
+        INCLUDE "../lib/sprite.asm"
 
 ; ------------------------------------------------------------- messages
 ; The line at X, 22 characters, instead of the hills.
@@ -913,46 +860,7 @@ m_slow  FCB "GAME OVER    TOO SLOW "
 m_score FCB "PASSED 000   BEST  000"
 
 ; ---------------------------------------------------------------- sound
-; The engine, when nothing else sounds: three gears.
-engine  LDX sndp
-        BNE en_ret
-        LDAA sndon
-        BNE en_ret
-        LDAA silent
-        BNE en_ret
-        LDAA state
-        BEQ en_ret
-        CMPA #CRASH
-        BEQ en_ret
-        LDD speed
-        LSRD
-        LSRD
-        LSRD
-        LDX #2000
-        LDAA #15
-        CMPB #56
-        BCS en_1
-        SUBB #56
-        LDX #1600
-        LDAA #9
-        CMPB #64
-        BCS en_1
-        SUBB #64
-        LDX #1300
-        LDAA #6
-en_1    STX engnote
-        MUL
-        STD force
-        LDD engnote
-        SUBD force
-        STD engnote
-        LDD #300
-        STD engnote+2
-        LDD #0
-        STD engnote+6
-        LDX #engnote
-        JMP sound
-en_ret  RTS
+        INCLUDE "../lib/engine.asm"
 s_pass  FDB 420,60,320,60,0,0
 s_heart FDB 462,70,388,70,291,140,0,0
 s_low   FDB 260,150,0,0
@@ -1396,192 +1304,10 @@ sk_msg  LDAA sky                ; or a message, once
         LDD #0
         STD 0,X
         RTS
-; 22 characters from sprp to X. (n characters: puttextn, with n in cnt)
-puttext LDAA #22
-        STAA cnt
-puttextn STX bufp
-tx_1    LDX sprp
-        LDAA 0,X
-        INX
-        STX sprp
-        LDX #blank
-        CMPA #'/'
-        BNE tx_0
-        LDX #slash
-tx_0    SUBA #'0'
-        BCS tx_3
-        CMPA #10
-        BCS tx_2
-        SUBA #'A'-'9'-1
-tx_2    LDAB #3
-        MUL
-        ADDD #font
-        XGDX
-tx_3    LDD 0,X
-        STD dx
-        LDAA 2,X
-        LDX bufp
-        STAA 2,X
-        LDD dx
-        STD 0,X
-        CLR 3,X
-        LDAB #4
-        ABX
-        STX bufp
-        DEC cnt
-        BNE tx_1
-        RTS
-blank   FCB 0,0,0
-slash   FCB $18,$04,$03
+        INCLUDE "../lib/text.asm"
 
 ; ------------------------------------------------------------- to the LCD
-; Compares every row of bytes with what the LCD shows, LCD further on, and sends
-; the parts that differ. Up to six equal bytes between two such parts go along:
-; a new start takes longer. The bytes right of the view are always equal, so
-; that looking a little too far does no harm.
-show    LDD #0
-        STD buf+STRIDE+2+VIEW
-        STD buf+2*STRIDE+2+VIEW
-        STD buf+3*STRIDE+2+VIEW
-        CLR pg
-        LDX #buf+2
-sh_row  STX rowp
-        CLR colno
-sh_1    LDAB colno              ; 18 at a time while they are equal
-        CMPB #VIEW-17
-        BCS sh_f
-        JMP sh_t
-sh_f
-        LDD 0,X
-        SUBD LCD+0,X
-        BNE sd_0
-        LDD 2,X
-        SUBD LCD+2,X
-        BNE sd_2
-        LDD 4,X
-        SUBD LCD+4,X
-        BNE sd_4
-        LDD 6,X
-        SUBD LCD+6,X
-        BNE sd_6
-        LDD 8,X
-        SUBD LCD+8,X
-        BNE sd_8
-        LDD 10,X
-        SUBD LCD+10,X
-        BNE sd_10
-        LDD 12,X
-        SUBD LCD+12,X
-        BNE sd_12
-        LDD 14,X
-        SUBD LCD+14,X
-        BNE sd_14
-        LDD 16,X
-        SUBD LCD+16,X
-        BNE sd_16
-        LDAB #18
-        ABX
-        ADDB colno
-        STAB colno
-        CMPB #VIEW-17
-        BCS sh_f
-        JMP sh_t
-sd_16   LDAB #16
-        BRA sh_at
-sd_14   LDAB #14
-        BRA sh_at
-sd_12   LDAB #12
-        BRA sh_at
-sd_10   LDAB #10
-        BRA sh_at
-sd_8    LDAB #8
-        BRA sh_at
-sd_6    LDAB #6
-        BRA sh_at
-sd_4    LDAB #4
-        BRA sh_at
-sd_2    LDAB #2
-        BRA sh_at
-sd_0    CLRB
-sh_at   ABX                     ; one of these two differs
-        ADDB colno
-        LDAA 0,X
-        CMPA LCD,X
-        BNE sh_diff
-        INX
-        INCB
-        CMPB #VIEW
-        BEQ sh_nx
-        LDAA 0,X
-sh_diff STAB first
-        STX firstp
-        BRA sh_2
-sg_6    INX
-sg_5    INX
-sg_4    INX
-sg_3    INX
-sg_2    INX
-sg_1    INX
-        LDAA 0,X
-sh_2    STAA LCD,X              ; one that differs
-        INX
-        LDAA 0,X
-        CMPA LCD,X
-        BNE sh_2
-        LDAA 1,X
-        CMPA LCD+1,X
-        BNE sg_1
-        LDAA 2,X
-        CMPA LCD+2,X
-        BNE sg_2
-        LDAA 3,X
-        CMPA LCD+3,X
-        BNE sg_3
-        LDAA 4,X
-        CMPA LCD+4,X
-        BNE sg_4
-        LDAA 5,X
-        CMPA LCD+5,X
-        BNE sg_5
-        LDAA 6,X
-        CMPA LCD+6,X
-        BNE sg_6
-        PSHX                    ; X is behind the last one
-        XGDX
-        SUBD rowp
-        STAB colno
-        LDAA first
-        STAA xs
-        SBA
-        NEGA
-        STAA n
-        LDX firstp
-        JSR sp_1
-        PULX
-        JMP sh_1
-sh_nx   JMP sh_next
-sh_t    CMPB #VIEW              ; the rest two at a time
-        BCC sh_next
-        LDD 0,X
-        SUBD LCD,X
-        BNE sh_t0
-        INX
-        INX
-        LDAB colno
-        ADDB #2
-        STAB colno
-        BRA sh_t
-sh_next INC pg
-        LDAA pg
-        CMPA #4
-        BEQ sh_ret
-        LDX rowp
-        LDAB #STRIDE
-        ABX
-        JMP sh_row
-sh_ret  RTS
-sh_t0   CLRB
-        JMP sh_at
+        INCLUDE "../lib/show.asm"
 
 ; --------------------------------------------------------------- the panel
 ; One of its four rows each time: place and place to reach, speed, fuel,

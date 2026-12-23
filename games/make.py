@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the games: BASIC programs, as text, that carry the machine code, on
 the floppy disk image games.img, for drive B: of the TF-20, and the tapes
-paclcd.wav and rally.wav. The other tapes were recorded on the core.
+paclcd.wav, rally.wav and roady.wav. The other tapes were recorded on the core.
 
 usage: make.py [OUTPUT DIRECTORY]
 
@@ -10,6 +10,7 @@ TETRISG.BAS  the same, with colour graphics
 PACMAN.BAS   pacman/pacman.asm, in colour graphics on the external display
 PACLCD.BAS   pacman/lcd/pacman.asm, on the HX-20's own LCD
 RALLY.BAS    rally/rally.asm, the same
+ROADY.BAS    roady/roady.asm, the same
 """
 import os
 import sys
@@ -31,6 +32,8 @@ paclcd = basic(os.path.join(here, "pacman/lcd/pacman.asm"), "PACMAN FOR THE LCD 
                ["PACMAN LOADS  A:UP"] + pac, None)
 rally = basic(os.path.join(here, "rally/rally.asm"), "RALLY FOR THE LCD OF THE HX-20",
               ["RALLY     C:ENGINE", "A:FASTER  Z:BRAKE", "K:LEFT    L:RIGHT", "P:PAUSE   Q:QUIT"], None)
+roady = basic(os.path.join(here, "roady/roady.asm"), "ROADY FOR THE LCD OF THE HX-20",
+              ["ROADY     C:ENGINE", "A:UP      Z:DOWN", "L:FASTER  K:BRAKE", "P:PAUSE   Q:QUIT"], None)
 disk(os.path.join(out, "games.img"), {
     "TETRIS.BAS": basic(tetris, title, ["TETRIS     A:TURN"] + keys, "1,0", GFX=0),
     "TETRISG.BAS": basic(tetris, title + ", COLOUR GRAPHICS", ["A:TURN   C:COLOURS"] + keys, "0,1", GFX=1),
@@ -38,7 +41,8 @@ disk(os.path.join(out, "games.img"), {
                         ["A:UP     C:COLOURS"] + pac, "0,1"),
     "PACLCD.BAS": paclcd,
     "RALLY.BAS": rally,
+    "ROADY.BAS": roady,
 })
-for name, text in ("PACLCD", paclcd), ("RALLY", rally):
+for name, text in ("PACLCD", paclcd), ("RALLY", rally), ("ROADY", roady):
     with open(os.path.join(out, name.lower() + ".wav"), "wb") as f:
         f.write(make_tape.wav(make_tape.segments(name, make_tape.program(text))))
