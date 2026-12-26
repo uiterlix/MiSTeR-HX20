@@ -3,7 +3,8 @@
 //
 // The Quartus image is Quartus Prime Lite 17.0.2 for Cyclone V, the version
 // recommended for MiSTer cores (no license needed). It is ~3 GB: the first
-// build on a node spends a while pulling it.
+// build on a node spends a while pulling it. k3s pulls through the Docker Hub
+// cache on the home network (k3s/registries.yaml in the Jenkins repo).
 pipeline {
   agent {
     kubernetes {
